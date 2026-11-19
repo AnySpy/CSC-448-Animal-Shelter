@@ -23,4 +23,11 @@ export const AnimalService = {
         animalList = [...animalList, newAnimal];
         return animalList;
     },
+
+    update(updatedAnimal: Animal): Animal[] {
+        animalList = animalList.map(animal =>
+            animal.animal_id === updatedAnimal.animal_id ? updatedAnimal : animal
+        );
+        return animalList;
+    }
 };

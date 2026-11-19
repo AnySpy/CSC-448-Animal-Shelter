@@ -6,6 +6,8 @@ import About from './About'
 import Home from './Home'
 import Login from './Login'
 import Register from './Register'
+import Animal from './AnimalDetails'
+import AdminDashboard from './AdminDashboard'
 
 
 function App() {
@@ -36,6 +38,9 @@ function App() {
 					<Route path="/about" element={<About />} />
 					<Route path="/login" element={<Login />} />
 					<Route path="/register" element={<Register />} />
+					{ /* This admin dashboard is temporary. Feel free to change/remove as necessary */}
+					<Route path="/admin" element={<AdminDashboard />} />
+					<Route path="/animals/:id" element={<Animal />} />
 				</Routes>
 			</main>
 

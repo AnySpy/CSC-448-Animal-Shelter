@@ -1,36 +1,6 @@
 
 import { Link } from 'react-router-dom'
-
-const featuredAnimals = [
-	{
-		name: 'Milo',
-		type: 'Dog · 2 years old',
-		description: 'A cheerful walking buddy who loves meeting new people.',
-		image: 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=85',
-		imageAlt: 'Golden retriever sitting outdoors',
-	},
-	{
-		name: 'Juniper',
-		type: 'Cat · 1 year old',
-		description: 'A gentle companion who is happiest in a sunny window.',
-		image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=800&q=85',
-		imageAlt: 'Calico cat looking toward the camera',
-	},
-	{
-		name: 'Scout',
-		type: 'Dog · 4 years old',
-		description: 'An easygoing friend ready to make himself at home.',
-		image: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=800&q=85',
-		imageAlt: 'Two dogs relaxing together outdoors',
-	},
-	{
-		name: 'Pepper',
-		type: 'Cat · 3 years old',
-		description: 'A playful explorer with a soft spot for cozy naps.',
-		image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=85',
-		imageAlt: 'Cat resting comfortably',
-	},
-]
+import { AnimalService } from './services/animalService'
 
 function Home() {
 	return (
@@ -86,17 +56,17 @@ function Home() {
 					<p>These sample profiles will be replaced with available animals from our shelter listings.</p>
 				</div>
 				<div className="animal-list">
-					{featuredAnimals.map((animal) => (
-						<Link className="animal-item" key={animal.name} to="/">
+					{AnimalService.getAll().map((animal) => (
+						<Link className="animal-item" key={animal.Name} to={`/animals/${animal.animal_id}`}>
 							<div className="animal-photo">
-								<img src={animal.image} alt={animal.imageAlt} loading="lazy" />
+								<img src={animal.image_url} alt={animal.image_alt} loading="lazy" />
 							</div>
 							<div className="animal-details">
 								<div className="animal-title-row">
-									<h3>{animal.name}</h3>
-									<span>{animal.type}</span>
+									<h3>{animal.Name}</h3>
+									<span>{animal.breed}</span>
 								</div>
-								<p>{animal.description}</p>
+								<p>{animal.biography}</p>
 							</div>
 						</Link>
 					))}

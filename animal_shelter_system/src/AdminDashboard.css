@@ -34,9 +34,23 @@
     transform: translateY(-1px);
 }
 
+.admin-section {
+    margin-bottom: 24px;
+}
+
 .animal-table {
     border: 1px solid #e0e4df;
     background-color: #fff;
+}
+
+.admin-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background-color: #f5f2ec;
+    border: 1px solid #e0e4df;
 }
 
 .admin-row {
@@ -196,6 +210,58 @@
 .modal-actions button[type="button"]:hover {
     border-color: var(--color-primary);
     background-color: #f5f7f5;
+}
+
+.section-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 12px;
+    padding: 6px 4px;
+    border: none;
+    background: transparent;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.section-toggle:hover {
+    color: var(--color-accent);
+}
+
+.section-add-btn {
+    padding: 9px 16px;
+    border: 2px solid var(--color-accent);
+    border-radius: 3px;
+    background-color: var(--color-accent);
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.section-add-btn:hover {
+    background-color: #873a2d;
+    border-color: #873a2d;
+    transform: translateY(-1px);
+}
+
+.toggle-indicator {
+    font-size: 0.85rem;
+    color: var(--color-accent);
+}
+
+.animal-table,
+.user-table {
+    border: 1px solid #e0e4df;
+    border-top: none;
+    background-color: #fff;
 }
 
 @media (max-width: 600px) {

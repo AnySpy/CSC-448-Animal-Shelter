@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import type { Animal } from './types/animal';
 import { AnimalService } from './services/animalService';
+import type { Account } from './types/account';
+import { AccountService } from './services/accountService';
 
 import './AdminDashboard.css';
 
@@ -9,10 +11,16 @@ import './AdminDashboard.css';
 function AdminDashboard() {
     // ? Local state so the form updates automatically when an update is sent.
     const [animals, setAnimals] = useState<Animal[]>(AnimalService.getAll());
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
+    const [isAnimalsOpen, setIsAnimalsOpen] = useState(false);
 
-    // ? Creation states for form inputs
+    const [users, setUsers] = useState<Account[]>(AccountService.getAll());
+    const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+    const [editingUser, setEditingUser] = useState<Account | null>(null);
+    const [isUsersOpen, setIsUsersOpen] = useState(false);
+
+    // ? Creation states for animal form inputs
     const [name, setName] = useState('');
     const [species, setSpecies] = useState('');
     const [breed, setBreed] = useState('');
@@ -27,7 +35,14 @@ function AdminDashboard() {
     const [image_url, setImageURL] = useState('');
     const [image_alt, setImageAlt] = useState('');
 
-    const resetForm = () => {
+    // ? Creation states for user form inputs
+    const [first_name, setFirstName] = useState('');
+    const [last_name, setLastName] = useState('');
+    const [u_date_of_birth, setUDOB] = useState('');
+    const [phone_number, setPhoneNumber] = useState('');
+    const [role, setRole] = useState('');
+
+    const resetAnimalForm = () => {
         setName('');
         setSpecies('');
         setBreed('');
@@ -45,12 +60,12 @@ function AdminDashboard() {
         setEditingAnimal(null);
     };
     
-    const handleOpenCreate = () => {
-        resetForm();
-        setIsModalOpen(true);
+    const handleAnimalOpenCreate = () => {
+        resetAnimalForm();
+        setIsAnimalModalOpen(true);
     }
 
-    const handleOpenEdit = (animal: Animal) => {
+    const handleAnimalOpenEdit = (animal: Animal) => {
         setEditingAnimal(animal);
         setName(animal.Name);
         setSpecies(animal.species);
@@ -65,15 +80,15 @@ function AdminDashboard() {
         setSize(animal.size);
         setImageURL(animal.image_url);
         setImageAlt(animal.image_alt);
-        setIsModalOpen(true);
+        setIsAnimalModalOpen(true);
     }
 
-    const handleCloseModal = () => {
-        resetForm();
-        setIsModalOpen(false);
+    const handleAnimalCloseModal = () => {
+        resetAnimalForm();
+        setIsAnimalModalOpen(false);
     }
 
-    const handleSubmit = (e: React.SubmitEvent) => {
+    const handleAnimalSubmit = (e: React.SubmitEvent) => {
         e.preventDefault();
 
         // ? In the DB, this will all be bound to a single action. I just went through and made it really silly first so I can fix it later.
@@ -121,47 +136,176 @@ function AdminDashboard() {
                 image_alt,
             };
 
-            const updatedList = AnimalService.update(newAnimal);
+            const updatedList = AnimalService.add(newAnimal);
             setAnimals(updatedList);
         }
 
-        handleCloseModal();
+        handleAnimalCloseModal();
+    };
+
+    const resetUserForm = () => {
+        setFirstName('');
+        setLastName('');
+        setUDOB('');
+        setPhoneNumber('');
+        setRole('');
+
+        setEditingUser(null);
+    }
+
+    const handleUserOpenCreate = () => {
+        resetUserForm();
+        setIsUserModalOpen(true);
+    }
+
+    const handleUserOpenEdit = (user: Account) => {
+        setEditingUser(user);
+        setFirstName(user.first_name);
+        setLastName(user.last_name);
+        setUDOB(user.date_of_birth);
+        setPhoneNumber(user.phone_number);
+        setRole(user.role);
+        setIsUserModalOpen(true);
+    }
+
+    const handleUserCloseModal = () => {
+        resetUserForm();
+        setIsUserModalOpen(false);
+    }
+
+    const handleUserSubmit = (e: React.SubmitEvent) => {
+        e.preventDefault();
+
+        if (editingUser) {
+            const updatedUser: Account = {
+                ...editingUser,
+                first_name: first_name,
+                last_name,
+                date_of_birth: u_date_of_birth,
+                phone_number,
+                role
+            };
+
+            const updatedList = AccountService.update(updatedUser);
+            setUsers(updatedList);
+        } else {
+            const newUser: Account = {
+                // ? Just a random ID generator
+                account_id: Date.now(),
+                first_name,
+                last_name,
+                date_of_birth: u_date_of_birth,
+                phone_number,
+                role
+            };
+
+            const updatedList = AccountService.add(newUser);
+            setUsers(updatedList);
+        }
+
+        handleUserCloseModal();
     };
 
     return (
         <div className="admin-container">
             <h1>Shelter Management CMS</h1>
-
-            <button onClick={handleOpenCreate}>
-                Add Animal
-            </button>
-
+            
             { /* "Table" for managing animals */ }
-            <div className="animal-table">
-                {animals.map(animal => (
-                    <div key={animal.animal_id} className="admin-row">
-                        <span>{animal.Name} ({animal.species})</span>
-                        <div>
-                            <button onClick={() => handleOpenEdit(animal)}>
-                                Edit
-                            </button>
-                            <button onClick={() => {
-                                const updatedList = AnimalService.delete(animal.animal_id);
-                                setAnimals(updatedList);
-                            }}>
-                                Delete
-                            </button>
-                        </div>
+            <div className='admin-section'>
+                <div className='admin-section-header'>
+                    <button
+                        type='button'
+                        className='section-toggle'
+                        onClick={() => setIsAnimalsOpen(prev => !prev)}
+                        aria-expanded={isAnimalsOpen}
+                    >
+                        <span>Animals ({animals.length})</span>
+                        <span className='toggle-indicator'>{isAnimalsOpen ? '^' : '>'}</span>
+                    </button>
+                    <button
+                        type='button'
+                        className='section-add-btn'
+                        onClick={handleAnimalOpenCreate}
+                    >
+                        Add Animal
+                    </button>
+                </div>
+
+                {isAnimalsOpen && (
+                    <div className="animal-table">
+                        {animals.map(animal => (
+                            <div key={animal.animal_id} className="admin-row">
+                                <span>{animal.Name} ({animal.species})</span>
+                                <div>
+                                    <button onClick={() => handleAnimalOpenEdit(animal)}>
+                                        Edit
+                                    </button>
+                                    <button onClick={() => {
+                                        const updatedList = AnimalService.delete(animal.animal_id);
+                                        setAnimals(updatedList);
+                                    }}>
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                ))}
+                )}
+            </div>
+
+            { /* "Table" for managing users */ }
+            <div className="admin-section">
+                <div className="admin-section-header">
+                    <button
+                        type="button"
+                        className="section-toggle"
+                        onClick={() => setIsUsersOpen(prev => !prev)}
+                        aria-expanded={isUsersOpen}
+                    >
+                        <span>Users ({users.length})</span>
+                        <span className="toggle-indicator">{isUsersOpen ? '^' : '>'}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        className="section-add-btn"
+                        onClick={handleUserOpenCreate}
+                    >
+                        Add User
+                    </button>
+                </div>
+
+                {isUsersOpen && (
+                    <div className="user-table">
+                        {users.map(user => (
+                            <div key={user.account_id} className="admin-row">
+                                <span>{user.first_name} {user.last_name}</span>
+                                <div>
+                                    <button type="button" onClick={() => handleUserOpenEdit(user)}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const updatedList = AccountService.delete(user.account_id);
+                                            setUsers(updatedList);
+                                        }}
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             { /* Popup for adding animal */ }
-            {isModalOpen && (
+            {isAnimalModalOpen && (
                 <div className='modal-backdrop'>
                     <div className='modal-content'>
                         <h2>{editingAnimal ? 'Editing Animal' : 'Add New Animal'}</h2>
-                        <form onSubmit={handleSubmit} className='animal-form'>
+                        <form onSubmit={handleAnimalSubmit} className='animal-form'>
                             <input
                                 type='text'
                                 placeholder='name'
@@ -244,7 +388,56 @@ function AdminDashboard() {
                                 <button type='submit'>
                                     {editingAnimal ? 'Update Animal' : 'Save Animal'}
                                 </button>
-                                <button type='button' onClick={handleCloseModal}>
+                                <button type='button' onClick={handleAnimalCloseModal}>
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            
+            { /* Popup for adding user */ }
+            {isUserModalOpen && (
+                <div className='modal-backdrop'>
+                    <div className='modal-content'>
+                        <h2>{editingUser ? 'Editing User' : 'Add New User'}</h2>
+                        <form onSubmit={handleUserSubmit} className='animal-form'>
+                            <input
+                                type='text'
+                                placeholder='first name'
+                                value={first_name}
+                                onChange={e => setFirstName(e.target.value)}
+                            />
+                            <input
+                                type='text'
+                                placeholder='last name'
+                                value={last_name}
+                                onChange={e => setLastName(e.target.value)}
+                            />
+                            <input
+                                type='text'
+                                placeholder='date of birth'
+                                value={u_date_of_birth}
+                                onChange={e => setUDOB(e.target.value)}
+                            />
+                            <input
+                                type='text'
+                                placeholder='phone number'
+                                value={phone_number}
+                                onChange={e => setPhoneNumber(e.target.value)}
+                            />
+                            <input
+                                type='text'
+                                placeholder='role'
+                                value={role}
+                                onChange={e => setRole(e.target.value)}
+                            />
+                            <div className='modal-actions'>
+                                <button type='submit'>
+                                    {editingUser ? 'Update User' : 'Save User'}
+                                </button>
+                                <button type='button' onClick={handleUserCloseModal}>
                                     Cancel
                                 </button>
                             </div>

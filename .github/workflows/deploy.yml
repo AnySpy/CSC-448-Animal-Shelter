@@ -42,6 +42,11 @@ jobs:
         with:
           path: "./dist"
 
+      - name: Debug base
+        run: |
+          cat vite.config.ts
+          grep -n "script" dist/index.html
+
   deploy:
     environment:
       name: github-pages

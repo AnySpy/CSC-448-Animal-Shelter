@@ -1,10 +1,15 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, type SubmitEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 
-function Login() {    
+function Login() {
+    const navigate = useNavigate()
+    
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
 
     async function handleGoogleSignIn() {
         setSubmitting(true)
@@ -23,6 +28,26 @@ function Login() {
             setSubmitting(false)
             setNotice(error.message)
         }
+    }
+
+    async function handleEmailSignIn(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setSubmitting(true);
+        setNotice('');
+
+        const { error } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+        })
+
+        setSubmitting(false);
+
+        if (error) {
+            setNotice(error.message);
+            return;
+        }
+        
+        navigate(`${import.meta.env.BASE_URL}`);
     }
 
     return (
@@ -44,16 +69,30 @@ function Login() {
 
                     <form
                         className="login-form"
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            setNotice('Account sign-in is not connected yet.')
-                        }}
+                        onSubmit={handleEmailSignIn}
                     >
                         <label htmlFor="login-email">Email address</label>
-                        <input id="login-email" name="email" type="email" autoComplete="email" required />
+                        <input 
+                            id="login-email"
+                            name="email" 
+                            type="email" 
+                            autoComplete="email" 
+                            required value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                        />
                         <label htmlFor="login-password">Password</label>
-                        <input id="login-password" name="password" type="password" autoComplete="current-password" required />
-                        <button className="login-submit" type="submit">Sign in</button>
+                        <input 
+                            id="login-password" 
+                            name="password" 
+                            type="password" 
+                            autoComplete="current-password" 
+                            required
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)} 
+                        />
+                        <button className="login-submit" type="submit" disabled={submitting}>
+                            {submitting ? 'Signing in...' : 'Sign in'}
+                        </button>
                     </form>
 
                     <div className="login-divider"><span>or continue with</span></div>

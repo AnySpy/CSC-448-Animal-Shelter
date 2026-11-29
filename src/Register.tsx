@@ -1,10 +1,55 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, type SubmitEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from './lib/supabase'
 
 function Register() {
-	const [password, setPassword] = useState('')
-	const [confirmPassword, setConfirmPassword] = useState('')
-	const [notice, setNotice] = useState('')
+	const navigate = useNavigate();
+
+	const [name, setName] = useState('');
+	const [email, setEmail] = useState('');
+	const [password, setPassword] = useState('');
+	const [confirmPassword, setConfirmPassword] = useState('');
+	const [notice, setNotice] = useState('');
+	const [submitting, setSubmitting] = useState(false);
+
+	async function handleRegister(event: SubmitEvent<HTMLFormElement>) {
+		event.preventDefault();
+
+		if (password !== confirmPassword) {
+			setNotice('Your passwords do not match.');
+			return;
+		}
+
+		setSubmitting(true);
+		setNotice('');
+
+		const emailRedirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`
+
+		const { data, error } = await supabase.auth.signUp({
+			email: email.trim(),
+			password,
+			options: {
+				data: {
+					full_name: name.trim(),
+				},
+				emailRedirectTo,
+			},
+		})
+
+		setSubmitting(false);
+
+		if (error) {
+			setNotice(error.message);
+			return;
+		}
+
+		if (data.session) {
+			navigate(`${import.meta.env.BASE_URL}`);
+			return;
+		}
+
+		setNotice('Account created. Check your email to confirm your account.')
+	}
 
 	return (
 		<section className="login-page" aria-labelledby="register-title">
@@ -25,19 +70,28 @@ function Register() {
 
 					<form
 						className="login-form"
-						onSubmit={(event) => {
-							event.preventDefault()
-							if (password !== confirmPassword) {
-								setNotice('Your passwords do not match.')
-								return
-							}
-							setNotice('Account creation is not connected yet.')
-						}}
+						onSubmit={handleRegister}
 					>
 						<label htmlFor="register-name">Full name</label>
-						<input id="register-name" name="name" type="text" autoComplete="name" required />
+						<input 
+							id="register-name" 
+							name="name" 
+							type="text" 
+							autoComplete="name" 
+							required 
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
 						<label htmlFor="register-email">Email address</label>
-						<input id="register-email" name="email" type="email" autoComplete="email" required />
+						<input 
+							id="register-email" 
+							name="email" 
+							type="email" 
+							autoComplete="email" 
+							required
+							value={email}
+							onChange={(event) => setEmail(event.target.value)} 
+						/>
 						<label htmlFor="register-password">Password</label>
 						<input
 							id="register-password"
@@ -60,7 +114,9 @@ function Register() {
 							value={confirmPassword}
 							onChange={(event) => setConfirmPassword(event.target.value)}
 						/>
-						<button className="login-submit" type="submit">Create account</button>
+						<button className="login-submit" type="submit" disabled={submitting}>
+							{submitting ? 'Creating account...' : 'Create account'}
+						</button>
 					</form>
 
 					<p className="login-notice" role="status" aria-live="polite">{notice}</p>

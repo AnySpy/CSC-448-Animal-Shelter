@@ -42,10 +42,8 @@ jobs:
         with:
           path: "./dist"
 
-      - name: Debug base
-        run: |
-          cat vite.config.ts
-          grep -n "script" dist/index.html
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
 
   deploy:
     environment:

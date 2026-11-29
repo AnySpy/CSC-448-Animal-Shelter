@@ -1,8 +1,29 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { supabase } from './lib/supabase'
 
-function Login() {
-    const [notice, setNotice] = useState('')
+function Login() {    
+    const [notice, setNotice] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    async function handleGoogleSignIn() {
+        setSubmitting(true)
+        setNotice('')
+
+        const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`
+
+        const { error } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo,
+            },
+        })
+
+        if (error) {
+            setSubmitting(false)
+            setNotice(error.message)
+        }
+    }
 
     return (
         <section className="login-page" aria-labelledby="login-title">
@@ -37,7 +58,7 @@ function Login() {
 
                     <div className="login-divider"><span>or continue with</span></div>
                     <div className="login-providers">
-                        <button type="button" onClick={() => setNotice('Google sign-in is not connected yet.')}>Google</button>
+                        <button type="button" onClick={handleGoogleSignIn} disabled={submitting}>Google</button>
                         <button type="button" onClick={() => setNotice('Apple sign-in is not connected yet.')}>Apple</button>
                     </div>
 

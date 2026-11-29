@@ -1,5 +1,7 @@
 
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { type User } from '@supabase/supabase-js'
+import { useAuth } from './auth/AuthContext'
 import './App.css'
 import './layout.css'
 import About from './About'
@@ -10,8 +12,26 @@ import Animal from './AnimalDetails'
 import AdminDashboard from './AdminDashboard'
 import PrivacyPolicy from './PrivacyPolicy'
 
+function getDisplayName(user: User): string {
+	const metadata = user.user_metadata as
+		| { full_name?:string; name?: string; given_name?: string; }
+		| undefined
+
+	const fullName = metadata?.full_name?.trim() || metadata?.name?.trim()
+	if (fullName) {
+		return fullName;
+	}
+
+	if (metadata?.given_name?.trim()) {
+		return metadata.given_name.trim();
+	}
+
+	return user.email ?? 'Account'
+}
 
 function App() {
+	const { user, loading, signOut } = useAuth()
+
 	return (
 		<div className="site-shell">
       {/* This is the nav bar for the application*/}
@@ -24,9 +44,18 @@ function App() {
 					<div className="nav-links">
 						<NavLink className="navItem" to="/" end>Home</NavLink>
 						<NavLink className="navItem" to="/about">About</NavLink>
-						<NavLink className="navItem button-box" to="/login">
-							Login <span aria-hidden="true">↗</span>
-						</NavLink>
+						{loading ? null : user ? (
+							<>
+								<span className='navItem'>{getDisplayName(user)}</span>
+								<button type='button' className='button-box' onClick={signOut}>
+									Sign Out
+								</button>
+							</>
+						) : (
+							<NavLink className="navItem button-box" to="/login">
+								Login <span aria-hidden="true">↗</span>
+							</NavLink>
+						)}
 					</div>
 				</nav>
 				

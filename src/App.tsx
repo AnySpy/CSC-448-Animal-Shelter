@@ -1,6 +1,6 @@
 
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import './app.css'
+import './App.css'
 import './layout.css'
 import About from './About'
 import Home from './Home'

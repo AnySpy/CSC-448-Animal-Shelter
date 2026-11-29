@@ -1,8 +1,26 @@
 
 import { Link } from 'react-router-dom'
 import { AnimalService } from './services/animalService'
+import { useState, useEffect } from 'react';
+import { type AnimalCard } from './types/animal';
+
 
 function Home() {
+	const [animals, setAnimals] = useState<AnimalCard[]>([]);
+	useEffect(() => 
+	{
+		async function loadAnimals() {
+			try{
+				const results = await AnimalService.getAll();
+				setAnimals(results);
+			} catch(error) {
+				console.error('Error loading animals: ', error)
+			}
+		}
+
+		loadAnimals();
+	})
+
 	return (
 		<>
 			<section className="home-hero" aria-labelledby="home-title">
@@ -56,14 +74,14 @@ function Home() {
 					<p>These sample profiles will be replaced with available animals from our shelter listings.</p>
 				</div>
 				<div className="animal-list">
-					{AnimalService.getAll().map((animal) => (
-						<Link className="animal-item" key={animal.Name} to={`/animals/${animal.animal_id}`}>
+					{animals.map((animal) => (
+						<Link className="animal-item" key={animal.name} to={`/animals/${animal.animal_id}`}>
 							<div className="animal-photo">
-								<img src={animal.image_url} alt={animal.image_alt} loading="lazy" />
+								<img src={animal.primary_image ||  './src/assets/dog_placeholder.jpg'} alt={'Image of an animal'} loading="lazy" />  {/*temp alt text */}
 							</div>
 							<div className="animal-details">
 								<div className="animal-title-row">
-									<h3>{animal.Name}</h3>
+									<h3>{animal.name}</h3>
 									<span>{animal.breed}</span>
 								</div>
 								<p>{animal.biography}</p>

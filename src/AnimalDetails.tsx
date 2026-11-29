@@ -1,11 +1,30 @@
 import { Link, useParams } from 'react-router-dom';
 import { AnimalService } from './services/animalService';
+import { useState, useEffect } from 'react';
+import {type Animal} from './types/animal'
 
 import './AnimalDetails.css'
 
 function AnimalDetails() {
     const { id } = useParams();
-    const animal = AnimalService.getById(Number(id));
+    const animalId = Number(id);
+
+    const [animal, setAnimal] = useState<Animal | null>(null);
+
+    useEffect(() => {
+        async function loadAnimal() {
+            try {
+                const result = await AnimalService.getById(animalId);
+                setAnimal(result);
+            } catch (error) {
+                console.error('Error loading animal: ', error);
+            }
+        }
+
+        if (Number.isFinite(animalId)) {
+            loadAnimal();
+        }      
+    }, [animalId]);
 
     if (!animal) {
         return (
@@ -28,8 +47,9 @@ function AnimalDetails() {
         <section className='detail-page'>
             <div className='detail-photo-frame'>
                 <img
-                    src={animal.image_url}
-                    alt={animal.image_alt || `${animal.Name}, ${animal.breed}`}
+                    src={(animal.images[0]?.path) || '../src/assets/dog_placeholder.jpg'}
+                    alt={`${animal.Name}, ${animal.breed}`}
+                    
                 />
             </div>
 

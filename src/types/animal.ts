@@ -1,5 +1,13 @@
 // ? Temporary type until the DB is ready to be hooked up (˵◝ ⩊  ◜˵マ
 
+export interface image {
+    animal_id: number;
+    image_id: number;
+    path: string;
+    primary: boolean;
+    image_sequence: number;
+}
+
 export interface Animal {
     animal_id: number;          // ? `int8`
     Name: string;               // ? `text`
@@ -15,8 +23,17 @@ export interface Animal {
     spay_neuter: boolean;       // ? `bool`
     size: string;               // ? `size`
     adoption_status: string;    // ? `adoption_status`
+    images: image[]; //array of urls to images. 
+    
+    // image_alt: string; // Not in DB yet
+}
 
-    // ! -- The below entries are not in the DB and should be removed later -- ! //
-    image_url: string;
-    image_alt: string;
+export interface AnimalCard {
+    animal_id: number;
+    name: string;
+    species: string;
+    breed: string;
+    sex: string;
+    biography: string;
+    primary_image: string | null;
 }

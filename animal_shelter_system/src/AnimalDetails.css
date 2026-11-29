@@ -37,6 +37,13 @@
     border: 1px solid #e0e4df;
 }
 
+.detail-photo-frame img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
 .detail-summary .eyebrow,
 .detail-specs-section .eyebrow,
 .detail-not-found .eyebrow {

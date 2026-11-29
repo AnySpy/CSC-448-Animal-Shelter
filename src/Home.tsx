@@ -34,7 +34,7 @@ function Home() {
 					poster="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=2200&q=85"
 					aria-hidden="true"
 				>
-					<source src="/volunteers.mp4" type="video/mp4" />
+					<source src={`${import.meta.env.BASE_URL}volunteers.mp4`} type="video/mp4" />
 				</video>
 				<div className="hero-shade" />
 				<div className="hero-content">

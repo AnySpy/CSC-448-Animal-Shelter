@@ -1,6 +1,6 @@
 
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import './app.css'
+import './App.css'
 import './layout.css'
 import About from './About'
 import Home from './Home'
@@ -17,7 +17,7 @@ function App() {
 			<header className="site-header">
 				<nav className="main-nav" aria-label="Main navigation">
 					<Link className="nav-brand" to="/" aria-label="Harbor House home">
-						<img src="/favicon.png" alt="" />
+						<img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" />
 						<span>Harbor House</span>
 					</Link>
 					<div className="nav-links">

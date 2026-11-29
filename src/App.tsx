@@ -8,6 +8,7 @@ import Login from './Login'
 import Register from './Register'
 import Animal from './AnimalDetails'
 import AdminDashboard from './AdminDashboard'
+import PrivacyPolicy from './PrivacyPolicy'
 
 
 function App() {
@@ -38,9 +39,9 @@ function App() {
 					<Route path="/about" element={<About />} />
 					<Route path="/login" element={<Login />} />
 					<Route path="/register" element={<Register />} />
-					{ /* This admin dashboard is temporary. Feel free to change/remove as necessary */}
 					<Route path="/admin" element={<AdminDashboard />} />
 					<Route path="/animals/:id" element={<Animal />} />
+					<Route path="/privacy" element={<PrivacyPolicy />} />
 				</Routes>
 			</main>
 
@@ -50,6 +51,7 @@ function App() {
 				<div className="footer-links">
 					<Link className="footer-text-link" to="/">Home</Link>
 					<Link className="footer-text-link" to="/about">About</Link>
+					<Link className='footer-text-link' to='/privacy'>Privacy Policy</Link>
 					<a className="footer-text-link" href="mailto:hello@harborhouse.org">Contact</a>
 				</div>
 			</footer>

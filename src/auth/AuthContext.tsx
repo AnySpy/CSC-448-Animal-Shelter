@@ -7,9 +7,11 @@ import {
 } from 'react'
 import { type User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { ensureAccountProfile } from '../services/accountProfileService'
 
 interface AuthContextValue {
     user: User | null,
+    userId: string | null,
     loading: boolean,
     signOut: () => Promise<void>,
 }
@@ -46,12 +48,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }, [])
 
+    useEffect(() => {
+        if (!user) return
+
+        void ensureAccountProfile(user).catch((error: unknown) => {
+            console.error(
+                'Error restoring account profile:',
+                error instanceof Error ? error.message : error,
+            )
+        })
+    }, [user])
+
     async function signOut() {
         await supabase.auth.signOut();
     }
     
     return(
-        <AuthContext.Provider value={{ user, loading, signOut }}>
+        <AuthContext.Provider value={{ user, userId: user?.id ?? null, loading, signOut }}>
             {children}
         </AuthContext.Provider>
     )

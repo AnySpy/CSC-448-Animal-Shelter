@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AnimalService } from './services/animalService'
 import { useState, useEffect } from 'react';
 import { type AnimalCard } from './types/animal';
+import './Home.css'
 
 
 function Home() {

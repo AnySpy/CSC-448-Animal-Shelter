@@ -1,15 +1,35 @@
 import { Link, useParams } from 'react-router-dom';
 import { AnimalService } from './services/animalService';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type SubmitEvent } from 'react';
 import {type Animal} from './types/animal'
+import { useAuth } from './auth/AuthContext'
+import { saveAdopterInfo, type AdopterInfoUpdate } from './services/adopterService'
+import { createAdoptionApplication } from './services/adoptionApplicationService'
+import { supabase } from './lib/supabase'
 
 import './AnimalDetails.css'
+
+const emptyAdopterInfo: AdopterInfoUpdate = {
+    prefered_species: '',
+    prefered_breed: '',
+    current_address: '',
+    pet_experience: '',
+}
 
 function AnimalDetails() {
     const { id } = useParams();
     const animalId = Number(id);
+    const { userId } = useAuth();
 
     const [animal, setAnimal] = useState<Animal | null>(null);
+    const [isApplicationOpen, setIsApplicationOpen] = useState(false);
+    const [adopterInfo, setAdopterInfo] = useState<AdopterInfoUpdate>(emptyAdopterInfo);
+    const [adopterInfoLoading, setAdopterInfoLoading] = useState(false);
+    const [adopterInfoError, setAdopterInfoError] = useState('');
+    const [applicationError, setApplicationError] = useState('');
+    const [showConfirmation, setShowConfirmation] = useState(false);
+    const [submittingApplication, setSubmittingApplication] = useState(false);
+    const [applicationSubmitted, setApplicationSubmitted] = useState(false);
 
     useEffect(() => {
         async function loadAnimal() {
@@ -25,6 +45,108 @@ function AnimalDetails() {
             loadAnimal();
         }      
     }, [animalId]);
+
+    useEffect(() => {
+        if (!isApplicationOpen || !userId) return
+
+        let active = true
+
+        async function loadAdopterInfo() {
+            setAdopterInfoLoading(true)
+            setAdopterInfoError('')
+            setApplicationError('')
+            setShowConfirmation(false)
+
+            try {
+                const { data, error } = await supabase
+                    .from('adopter_info')
+                    .select('prefered_species,prefered_breed,current_address,pet_experience')
+                    .eq('adopter_id', userId)
+                    .maybeSingle()
+
+                if (error) throw error
+
+                if (active) {
+                    setAdopterInfo({
+                        prefered_species: data?.prefered_species ?? '',
+                        prefered_breed: data?.prefered_breed ?? '',
+                        current_address: data?.current_address ?? '',
+                        pet_experience: data?.pet_experience ?? '',
+                    })
+                }
+            } catch (error) {
+                if (!active) return
+                setAdopterInfoError(
+                    error instanceof Error ? error.message : 'Unable to load adopter information.',
+                )
+            } finally {
+                if (active) setAdopterInfoLoading(false)
+            }
+        }
+
+        void loadAdopterInfo()
+
+        return () => {
+            active = false
+        }
+    }, [isApplicationOpen, userId])
+
+    function openApplicationForm() {
+        setApplicationSubmitted(false)
+        setAdopterInfo(emptyAdopterInfo)
+        setIsApplicationOpen(true)
+    }
+
+    function closeApplicationForm() {
+        if (submittingApplication) return
+        setIsApplicationOpen(false)
+        setShowConfirmation(false)
+        setApplicationError('')
+    }
+
+    function handleApplicationFormSubmit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault()
+        setApplicationError('')
+        setShowConfirmation(true)
+    }
+
+    async function confirmApplicationSubmission() {
+        if (!animal || !userId) return
+
+        setSubmittingApplication(true)
+        setApplicationError('')
+
+        try {
+            await saveAdopterInfo(userId, adopterInfo)
+        } catch (error) {
+            setApplicationError(
+                error instanceof Error
+                    ? `Unable to save adopter information: ${error.message}`
+                    : 'Unable to save adopter information.',
+            )
+            setSubmittingApplication(false)
+            return
+        }
+
+        try {
+            await createAdoptionApplication({
+                adopter_id: userId,
+                animal_id: animal.animal_id,
+                status: 'submitted',
+            })
+            setApplicationSubmitted(true)
+            setIsApplicationOpen(false)
+            setShowConfirmation(false)
+        } catch (error) {
+            setApplicationError(
+                error instanceof Error
+                    ? `Your adopter information was saved, but the application could not be submitted: ${error.message}`
+                    : 'Your adopter information was saved, but the application could not be submitted.',
+            )
+        } finally {
+            setSubmittingApplication(false)
+        }
+    }
 
     if (!animal) {
         return (
@@ -61,6 +183,27 @@ function AnimalDetails() {
                 <p className='detail-subtitle'>
                     {animal.breed} - {animal.size}
                 </p>
+                {userId ? (
+                    <button
+                        className="detail-adopt-button"
+                        type="button"
+                        onClick={openApplicationForm}
+                    >
+                        Apply to adopt
+                    </button>
+                ) : (
+                    <Link className="detail-adopt-button" to="/login">
+                        Sign in to apply
+                    </Link>
+                )}
+                {applicationSubmitted && (
+                    <p className="detail-application-success" role="status">
+                        Your adoption application has been submitted.
+                    </p>
+                )}
+                {applicationError && !isApplicationOpen && (
+                    <p className="detail-application-error" role="alert">{applicationError}</p>
+                )}
 
                 <div className='detail-bio'>
                     <h2>About {animal.Name}</h2>
@@ -125,6 +268,137 @@ function AnimalDetails() {
                     </div>
                 </dl>
             </div>
+
+            {isApplicationOpen && (
+                <div className="detail-application-backdrop">
+                    <section
+                        className="detail-application-dialog"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="detail-application-title"
+                    >
+                        <div className="detail-application-heading">
+                            <h2 id="detail-application-title">
+                                Adoption application for {animal.Name}
+                            </h2>
+                            <button
+                                className="detail-application-close"
+                                type="button"
+                                aria-label="Close adoption application"
+                                disabled={submittingApplication}
+                                onClick={closeApplicationForm}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        {adopterInfoLoading && (
+                            <p className="detail-application-message" role="status">
+                                Loading your adopter information...
+                            </p>
+                        )}
+                        {adopterInfoError && (
+                            <p className="detail-application-message is-error" role="alert">
+                                Unable to load your adopter information: {adopterInfoError}
+                            </p>
+                        )}
+                        {applicationError && (
+                            <p className="detail-application-message is-error" role="alert">
+                                {applicationError}
+                            </p>
+                        )}
+
+                        {!adopterInfoLoading && !adopterInfoError && !showConfirmation && (
+                            <form
+                                className="detail-application-form"
+                                onSubmit={handleApplicationFormSubmit}
+                            >
+                                <label>
+                                    Preferred species
+                                    <input
+                                        required
+                                        value={adopterInfo.prefered_species}
+                                        onChange={(event) => setAdopterInfo({
+                                            ...adopterInfo,
+                                            prefered_species: event.target.value,
+                                        })}
+                                    />
+                                </label>
+                                <label>
+                                    Preferred breed
+                                    <input
+                                        required
+                                        value={adopterInfo.prefered_breed}
+                                        onChange={(event) => setAdopterInfo({
+                                            ...adopterInfo,
+                                            prefered_breed: event.target.value,
+                                        })}
+                                    />
+                                </label>
+                                <label className="detail-application-field-wide">
+                                    Current address
+                                    <input
+                                        required
+                                        autoComplete="street-address"
+                                        value={adopterInfo.current_address}
+                                        onChange={(event) => setAdopterInfo({
+                                            ...adopterInfo,
+                                            current_address: event.target.value,
+                                        })}
+                                    />
+                                </label>
+                                <label className="detail-application-field-wide">
+                                    Pet experience
+                                    <textarea
+                                        required
+                                        rows={4}
+                                        value={adopterInfo.pet_experience}
+                                        onChange={(event) => setAdopterInfo({
+                                            ...adopterInfo,
+                                            pet_experience: event.target.value,
+                                        })}
+                                    />
+                                </label>
+                                <div className="detail-application-actions detail-application-field-wide">
+                                    <button type="submit">Review application</button>
+                                    <button type="button" onClick={closeApplicationForm}>Cancel</button>
+                                </div>
+                            </form>
+                        )}
+
+                        {!adopterInfoLoading && !adopterInfoError && showConfirmation && (
+                            <div className="detail-application-confirmation">
+                                <p>
+                                    Submit your application to adopt {animal.Name}? Your adopter
+                                    information will be saved to your profile.
+                                </p>
+                                <dl>
+                                    <div><dt>Preferred species</dt><dd>{adopterInfo.prefered_species}</dd></div>
+                                    <div><dt>Preferred breed</dt><dd>{adopterInfo.prefered_breed}</dd></div>
+                                    <div><dt>Current address</dt><dd>{adopterInfo.current_address}</dd></div>
+                                    <div><dt>Pet experience</dt><dd>{adopterInfo.pet_experience}</dd></div>
+                                </dl>
+                                <div className="detail-application-actions">
+                                    <button
+                                        type="button"
+                                        disabled={submittingApplication}
+                                        onClick={() => void confirmApplicationSubmission()}
+                                    >
+                                        {submittingApplication ? 'Submitting...' : 'Confirm and submit'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={submittingApplication}
+                                        onClick={() => setShowConfirmation(false)}
+                                    >
+                                        Go back
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                </div>
+            )}
         </section>
     );
 }

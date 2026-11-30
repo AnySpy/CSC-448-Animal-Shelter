@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Animal, image, PendingImage } from './types/animal';
 import { AnimalService } from './services/animalService';
+// import { mockAnimals } from './data/mockAnimals';
 import type { Account } from './types/account';
 import { AccountService } from './services/accountService';
 
@@ -26,6 +27,8 @@ function AdminDashboard() {
 
     console.log(animals[0])
     // ? Local state so the form updates automatically when an update is sent.
+    // ! This is just removed so the build compiles. When we're ready to use it again, it's good to be uncommented :)
+    // const [animals, setAnimals] = useState<Animal[]>([...mockAnimals]);
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
     const [isAnimalsOpen, setIsAnimalsOpen] = useState(false);
@@ -36,7 +39,8 @@ function AdminDashboard() {
     const [isUsersOpen, setIsUsersOpen] = useState(false);
 
     // ? Creation states for animal form inputs
-    const [id, setId] = useState<number>()
+    // ! I removed "id" so it compiles. Once we get around to using the id portion, we can add it back
+    const [, setId] = useState<number>()
     const [name, setName] = useState('');
     const [species, setSpecies] = useState('');
     const [breed, setBreed] = useState('');

@@ -18,8 +18,13 @@ export const mockAnimals: Animal[] = [
         spay_neuter: true,
         size: "Large",
         adoption_status: "Available",
-        image_url: "https://www.akc.org/wp-content/uploads/2021/09/Golden-Retriever-head-portrait-outdoors.jpg",
-        image_alt: "A photo showing a golden retriever",
+        images: [{
+            animal_id: 1,
+            image_id: 1,
+            path: "https://www.akc.org/wp-content/uploads/2021/09/Golden-Retriever-head-portrait-outdoors.jpg",
+            primary: true,
+            image_sequence: 0,
+        }],
     },
     {
         animal_id: 2,
@@ -36,7 +41,12 @@ export const mockAnimals: Animal[] = [
         spay_neuter: true,
         size: "Medium",
         adoption_status: "Available",
-        image_url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTDCTkdJUVHvnwCSv4zDZf8TgTjZ6r5Lw72iTQCt9oFXfhMbkyVbcwWhXg&s=10",
-        image_alt: "A photo showing a siamese mix cat",
+        images: [{
+            animal_id: 2,
+            image_id: 2,
+            path: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTDCTkdJUVHvnwCSv4zDZf8TgTjZ6r5Lw72iTQCt9oFXfhMbkyVbcwWhXg&s=10",
+            primary: true,
+            image_sequence: 0,
+        }],
     }
 ]

@@ -1,11 +1,10 @@
 import { mockAnimals } from "../data/mockAnimals";
-import { type Animal, type AnimalCard } from "../types/animal";
+import { type Animal, type AnimalCard, type image, type PendingImage } from "../types/animal";
 import {supabase} from "../lib/supabase";
 
 // ? This stores the list of animals. This should be hooked up to the DB once it's ready.
 
 let sp = supabase
-let animalList: Animal[] = [...mockAnimals]
 
 export const AnimalService = {
     async getAllCards(): Promise<AnimalCard[]> {
@@ -80,8 +79,8 @@ export const AnimalService = {
     if (error) throw error;
     },
 
-    async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<void> {
-    const { error } = await sp
+    async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<Animal> {
+    const {data, error } = await sp
         .from('animal')
         .insert({
             name: newAnimal.Name,
@@ -96,9 +95,14 @@ export const AnimalService = {
             vaccinated: newAnimal.vaccinated,
             spay_neuter: newAnimal.spay_neuter,
             size: newAnimal.size,
-        });
+        }).select('animal_id').single();;
 
+        
         if (error) throw error;
+
+        const result = await this.getById(data.animal_id);
+        if (!result) throw new Error("Animal was created but could not be retrieved.");
+        return result;
     },
 
     async update(updatedAnimal: Animal): Promise<void> {
@@ -121,4 +125,57 @@ export const AnimalService = {
 
         if (error) throw error;
     },
+
+    async uploadImage(animalId: number,pendingImage: PendingImage,sequence: number) {
+    // Generate a unique filename
+    const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`;
+
+    // Upload the actual file
+    const { error: uploadError } = await sp.storage
+        .from('animal_images')
+        .upload(fileName, pendingImage.file);
+
+    if (uploadError) throw uploadError;
+
+    // Create the database record
+    const { data, error: insertError } = await sp
+        .from('animal_images')
+        .insert({
+            animal_id: animalId,
+            path: fileName,
+            primary: pendingImage.primary,
+            image_sequence: sequence,
+            alt_text: pendingImage.alt_text
+        })
+        .select()
+        .single();
+
+    // If database insertion fails, remove the uploaded file
+    if (insertError) {
+        await sp.storage
+            .from('animal_images')
+            .remove([fileName]);
+
+        throw insertError;
+    }
+
+    return data;
+},
+
+async deleteImage(img: image) {
+    // Delete physical file
+    const { error: storageError } = await sp.storage
+        .from('animal_images')
+        .remove([img.path]);
+
+    if (storageError) throw storageError;
+
+    // Delete database record
+    const { error: dbError } = await sp
+        .from('animal_images')
+        .delete()
+        .eq('image_id', img.image_id);
+
+    if (dbError) throw dbError;
+},
 };

@@ -25,7 +25,6 @@ function AdminDashboard() {
         loadAnimals();
     }, [])
 
-    console.log(animals[0])
     // ? Local state so the form updates automatically when an update is sent.
     // ! This is just removed so the build compiles. When we're ready to use it again, it's good to be uncommented :)
     // const [animals, setAnimals] = useState<Animal[]>([...mockAnimals]);
@@ -40,7 +39,7 @@ function AdminDashboard() {
 
     // ? Creation states for animal form inputs
     // ! I removed "id" so it compiles. Once we get around to using the id portion, we can add it back
-    const [, setId] = useState<number>()
+    //const [, setId] = useState<number>()
     const [name, setName] = useState('');
     const [species, setSpecies] = useState('');
     const [breed, setBreed] = useState('');
@@ -54,7 +53,7 @@ function AdminDashboard() {
     const [size, setSize] = useState('');
     const [images, setImages] = useState<image[]>([]); //empty array of images from supabase
     const [imgFiles, setImgFiles] = useState<PendingImage[]>([]) //empty list of files for when images need to be uploaded.
-    
+    const [deletedImages, setDeletedImages] = useState<image[]>([]);
 
     // ? Creation states for user form inputs
     const [first_name, setFirstName] = useState('');
@@ -78,6 +77,7 @@ function AdminDashboard() {
 
         setImages([]);
         setImgFiles([]);
+        setDeletedImages([]);
 
         setEditingAnimal(null);
     };
@@ -114,51 +114,63 @@ function AdminDashboard() {
 
 
     const handleAnimalSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+        e.preventDefault();
 
-    try {
-        const animalData = {
-            Name: name,
-            species,
-            breed,
-            date_of_birth,
-            sex,
-            biography,
-            care_level: Number(care_level),
-            care_needs,
-            vaccinated,
-            spay_neuter,
-            size
-        };
+        try {
+            const animalData = {
+                Name: name,
+                species,
+                breed,
+                date_of_birth,
+                sex,
+                biography,
+                care_level: Number(care_level),
+                care_needs,
+                vaccinated,
+                spay_neuter,
+                size
+            };
 
-        if (editingAnimal) {
-            // Updating an existing animal
-            await AnimalService.update({
-                ...editingAnimal,
-                ...animalData
-            });
-        } else {
-            // Creating a new animal
-            await AnimalService.add({
-                ...animalData,
-                arrival_date: new Date().toISOString().slice(0, 10),
-                adoption_status: 'Available'
-            });
+            let animalId: number;
+
+            if (editingAnimal) {
+                // Updating an existing animal
+                animalId = editingAnimal.animal_id;
+                await AnimalService.update({ ...editingAnimal, ...animalData });
+            } else {
+                // Creating a new animal
+                const result = await AnimalService.add({
+                    ...animalData,
+                    arrival_date: new Date().toISOString().slice(0, 10),
+                    adoption_status: 'Available'
+                });
+
+                animalId = result.animal_id;
+            }
+
+            // Upload new images
+            for (let i = 0; i < imgFiles.length; i++) {
+                await AnimalService.uploadImage(animalId, imgFiles[i], images.length + i + 1);
+            }
+
+            // Delete removed images
+            for (const img of deletedImages) {
+                await AnimalService.deleteImage(img);
+            }
+
+            // Refresh the animal list from Supabase
+            const results = await AnimalService.getAllAnimals();
+            setAnimals(results);
+
+            handleAnimalCloseModal();
+
+        } catch (error) {
+            console.error('Error saving animal:', error);
+            if (error instanceof Error) {
+                console.error('Error message:', error.message);
+            }
         }
-
-        // Refresh the animal list from Supabase
-        const results = await AnimalService.getAllAnimals();
-        setAnimals(results);
-
-        handleAnimalCloseModal();
-
-    } catch (error) {
-    console.error('Error saving animal:', error);
-    if (error instanceof Error) {
-        console.error('Error message:', error.message);
-    }
-}
-};
+    };
 
     const resetUserForm = () => {
         setFirstName('');
@@ -448,10 +460,9 @@ function AdminDashboard() {
                                         Cancel
                                     </button>
                                 </div>
-                            </form>
 
-                        
-                        {/* Image Manager */}
+
+                             {/* Image Manager */}
                             <div className="image-management">
                                 <h3>Animal Images</h3>
 
@@ -487,11 +498,12 @@ function AdminDashboard() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
+                                                    setDeletedImages(prev => [...prev, img]);
+
                                                     setImages(prev =>
                                                         prev.filter(image => image.image_id !== img.image_id)
                                                     );
-                                                }}
-                                            >
+                                                }}>
                                                 Delete
                                             </button>
 
@@ -571,7 +583,8 @@ function AdminDashboard() {
                                             ))}
                                         </>
                                     )}
-                                </div>
+                                </div> 
+                                
 
                                 {/* Add image control */}
                                 <div className="add-image">
@@ -606,9 +619,14 @@ function AdminDashboard() {
                                     />
                                 </div>
                             </div>
+                            {/* end image manager */}
+                            </form>
+                            {/* end form */}
                         </div>
                         </div>
                     )}      
+                    
+            
             { /* Popup for adding user */ }
             {isUserModalOpen && (
                 <div className='modal-backdrop'>

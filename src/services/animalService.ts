@@ -8,7 +8,7 @@ let sp = supabase
 let animalList: Animal[] = [...mockAnimals]
 
 export const AnimalService = {
-    async getAll(): Promise<AnimalCard[]> {
+    async getAllCards(): Promise<AnimalCard[]> {
         const {data, error} = await sp
         .from('animal_card_view')
         .select('*')
@@ -17,6 +17,26 @@ export const AnimalService = {
 
         const animalsWithImages = data.map(animal => ({
             ...animal,
+            primary_image: animal.primary_image
+            ? supabase.storage
+                .from('animal_images')
+                .getPublicUrl(animal.primary_image).data.publicUrl
+            : null
+        }));
+
+        return animalsWithImages
+    },
+
+     async getAllAnimals(): Promise<Animal[]> {
+        const {data, error} = await sp
+        .from('animal_details_view')
+        .select('*')
+        
+        if(error) throw error;
+
+       const animalsWithImages = data.map(animal => ({
+            ...animal,
+            Name: animal.name,
             primary_image: animal.primary_image
             ? supabase.storage
                 .from('animal_images')

@@ -24,8 +24,6 @@ export interface Animal {
     size: string;               // ? `size`
     adoption_status: string;    // ? `adoption_status`
     images: image[]; //array of urls to images. 
-    
-    // image_alt: string; // Not in DB yet
 }
 
 export interface AnimalCard {
@@ -35,5 +33,8 @@ export interface AnimalCard {
     breed: string;
     sex: string;
     biography: string;
+    size: string;
+    age: number;
     primary_image: string | null;
+    adoption_status: string;
 }

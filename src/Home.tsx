@@ -11,15 +11,74 @@ function Home() {
 	{
 		async function loadAnimals() {
 			try{
-				const results = await AnimalService.getAll();
-				setAnimals(results);
+				const results = await AnimalService.getAllCards();
+				setAnimals(results.filter(animalCard => animalCard.adoption_status == "shelter"));
 			} catch(error) {
 				console.error('Error loading animals: ', error)
 			}
 		}
 
 		loadAnimals();
-	})
+	}, []) //Loads all animals at
+
+	//search and filtering related variables
+	const [searchString, setSearchString] = useState('');
+	const [filtersOpen, setFiltersOpen] = useState(false);
+	const [filters, setFilters] = useState({
+		species: "any",
+		breed: "any",
+		gender: "any",
+		size: "any", 
+		min_age: "", 
+		max_age: ""
+	});
+	const [filteredList, setFilteredList] = useState(animals)
+	useEffect(() => {
+		setFilteredList(animals);
+	}, [animals]);
+	const breeds = [...new Set(animals.map(animal => animal.breed).filter(Boolean))];
+	
+	const searchResults = filteredList.filter(animal =>
+    	animal.name.toLowerCase().includes(searchString.toLowerCase())
+	);
+
+	function applyFilters()
+	{	
+		const min = Number(filters.min_age);
+		const max = Number(filters.max_age);
+
+		//validation
+		if (filters.min_age !== "" && min < 0) {
+			alert("Minimum age cannot be negative.");
+			return;
+		}
+
+		if (filters.max_age !== "" && max < 0) {
+			alert("Maximum age cannot be negative.");
+			return;
+		}
+
+		if (filters.min_age !== "" && filters.max_age !== "" && min > max) {
+			alert("Minimum age cannot be greater than maximum age.");
+			return;
+		}
+
+		const result = animals.filter(animal => {
+			if (filters.species !== "any" && animal.species !== filters.species) return false;
+			if (filters.breed !== "any" && animal.breed !== filters.breed) return false;
+			if (filters.gender !== "any" && animal.sex !== filters.gender) return false;
+			if (filters.size !== "any" && animal.size !== filters.size) return false;
+			if (filters.min_age !== "" && animal.age < min) return false;
+			if (filters.max_age !== "" && animal.age > max) return false;
+
+			return true;
+		});
+
+		setFilteredList(result);
+		setFiltersOpen(false);
+	}
+	
+
 
 	return (
 		<>
@@ -71,10 +130,135 @@ function Home() {
 						<p className="eyebrow">A FEW FRIENDS TO MEET</p>
 						<h2 id="adopt-title">Find your <em>someone.</em></h2>
 					</div>
-					<p>These sample profiles will be replaced with available animals from our shelter listings.</p>
+
+					<div className="animal-search">
+        				<input
+            				type="text"
+            				placeholder="Search"
+							value= {searchString}
+							onChange={(e) => setSearchString(e.target.value)}
+            				aria-label="Search"
+        				/>
+
+        				<button type="button"  onClick={() => setFiltersOpen(true)}>Filters</button>
+   					</div>
+
+
 				</div>
+				
+				{/*pop up for managing filters*/}
+				{filtersOpen && (
+					<div className="filter-popup">
+						<div className="filter-content">
+							<h3>Find your perfect match</h3>
+
+							<div className="filter-group">
+								<label htmlFor="species">Species</label>
+								<select
+									id="species"
+									value={filters.species}
+									onChange={(e) =>setFilters({...filters, species: e.target.value})}
+								>
+									<option value="any">All animals</option>
+									<option value="dog">Dogs</option>
+									<option value="cat">Cats</option>
+								</select>
+							</div>
+
+							<div className="filter-group">
+								<label htmlFor="breed">Breed</label>
+								<select
+									id="breed"
+									value={filters.breed}
+									onChange={(e) =>setFilters({...filters, breed: e.target.value})}
+								>
+									<option value="any">Any</option>
+									{breeds.map(breed => (
+										<option key={breed} value={breed}>
+											{breed}
+										</option>
+									))}
+								</select>
+							</div>
+
+							<div className="filter-group">
+								<label htmlFor="gender">Gender</label>
+								<select 
+									id="gender"
+									value={filters.gender}
+									onChange={(e) =>setFilters({...filters, gender: e.target.value})}
+								>
+									<option value="any">Any</option>
+									<option value="male">Male</option>
+									<option value="female">Female</option>
+								</select>
+							</div>
+
+							<div className="filter-group">
+								<label htmlFor="size">Size</label>
+								<select 
+									id="size"
+									value={filters.size}
+									onChange={(e) =>setFilters({...filters, size: e.target.value})}
+								>
+									<option value="any">Any size</option>
+									<option value="small">Small</option>
+									<option value="medium">Medium</option>
+									<option value="large">Large</option>
+								</select>
+							</div>
+
+						<div className="filter-group">
+							<label>Age range (years)</label>
+
+							<div className="age-range">
+								<input
+									type="number"
+									min= '0'
+									placeholder="Minimum"
+									value={filters.min_age}
+									onChange={e => setFilters(prev => ({
+										...prev,
+										min_age: e.target.value
+									}))}
+								/><span> to </span>
+								<input
+									type="number"
+									min= '0'
+									placeholder="Maximum"
+									value={filters.max_age}
+									onChange={e => setFilters(prev => ({
+										...prev,
+										max_age: e.target.value
+									}))}
+								/>
+							</div>
+						</div>
+							<div className="filter-actions">
+								<button className="filter-clear" onClick={() => setFiltersOpen(false)}>Close</button>
+								<button className="filter-clear" onClick = {() =>  {setFilters({
+										species: "any",
+										breed: "any",
+										gender: "any",
+										size: "any",
+										min_age: "",
+										max_age: ""
+									});
+
+									setFilteredList(animals);
+									setFiltersOpen(false);
+								}}>reset</button>
+								<button className="filter-apply" onClick={() => applyFilters()}>Apply filters</button>
+							</div>
+
+							
+						</div>
+					</div>
+				)}
+
+			
 				<div className="animal-list">
-					{animals.map((animal) => (
+					{searchResults.map((animal) => (
 						<Link className="animal-item" key={animal.name} to={`/animals/${animal.animal_id}`}>
 							<div className="animal-photo">
 								<img src={animal.primary_image ||  './src/assets/dog_placeholder.jpg'} alt={'Image of an animal'} loading="lazy" />  {/*temp alt text */}

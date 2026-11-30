@@ -488,6 +488,17 @@
     font-size: 0.875rem;
 }
 
+.account-settings-empty-state > a {
+    margin-top: 16px;
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.account-settings-empty-state > a:hover {
+    text-decoration: underline;
+}
+
 @media (max-width: 600px) {
     .account-settings-page {
         padding: 24px 16px 48px;

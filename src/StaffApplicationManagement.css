@@ -77,7 +77,8 @@
 	font-weight: 600;
 }
 
-.staff-application-form-fields input {
+.staff-application-form-fields input,
+.staff-application-form-fields select {
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 38px;
@@ -129,7 +130,8 @@
 }
 
 .staff-applications button:focus-visible,
-.staff-application-form-fields input:focus-visible {
+.staff-application-form-fields input:focus-visible,
+.staff-application-form-fields select:focus-visible {
 	outline: 3px solid rgb(185 79 60 / 25%);
 	outline-offset: 2px;
 }

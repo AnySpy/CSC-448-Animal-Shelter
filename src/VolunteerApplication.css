@@ -1,0 +1,109 @@
+.volunteer-application-page {
+	min-height: 60vh;
+	padding: 72px 24px;
+	background: #f5f2ec;
+}
+
+.volunteer-application-card {
+	box-sizing: border-box;
+	width: min(100%, 680px);
+	margin: 0 auto;
+	padding: 48px;
+	background: #fff;
+	box-shadow: 0 16px 48px rgb(38 61 56 / 10%);
+}
+
+.volunteer-application-card .eyebrow {
+	margin-bottom: 12px;
+	color: var(--color-accent);
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+
+.volunteer-application-card h1 {
+	color: var(--color-primary);
+	font-size: 2.5rem;
+	line-height: 1.1;
+}
+
+.volunteer-application-intro,
+.volunteer-application-message {
+	margin-top: 16px;
+	color: #626c67;
+	line-height: 1.6;
+}
+
+.volunteer-application-form {
+	margin-top: 28px;
+}
+
+.volunteer-application-submit,
+.volunteer-application-secondary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 46px;
+	padding: 10px 16px;
+	border: 2px solid var(--color-accent);
+	border-radius: 3px;
+	background: var(--color-accent);
+	color: #fff;
+	font: inherit;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.volunteer-application-submit:hover {
+	border-color: #873a2d;
+	background: #873a2d;
+}
+
+.volunteer-application-submit:disabled {
+	cursor: wait;
+	opacity: 0.7;
+}
+
+.volunteer-application-secondary {
+	margin-top: 20px;
+	border-color: var(--color-primary);
+	background: #fff;
+	color: var(--color-primary);
+}
+
+.volunteer-application-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 24px;
+}
+
+.volunteer-application-actions .volunteer-application-secondary {
+	margin-top: 0;
+}
+
+.volunteer-application-error {
+	margin-bottom: 14px;
+	color: #8d3026;
+	line-height: 1.5;
+}
+
+.volunteer-application-submit:focus-visible,
+.volunteer-application-secondary:focus-visible {
+	outline: 3px solid var(--color-accent);
+	outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+	.volunteer-application-page {
+		padding: 32px 16px;
+	}
+
+	.volunteer-application-card {
+		padding: 32px 24px;
+	}
+
+	.volunteer-application-card h1 {
+		font-size: 2rem;
+	}
+}

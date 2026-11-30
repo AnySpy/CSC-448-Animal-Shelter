@@ -53,10 +53,10 @@ export const AnimalService = {
         .select('*')
         .eq('animal_id', id)
         .single();
-        
+        if(error) throw error;
 
         const animal = data as Animal
-        if(error) throw error;
+        
 
         const animalWithImages = {
             ...animal,
@@ -71,20 +71,54 @@ export const AnimalService = {
         return animalWithImages
     },
 
-    delete(id: number): Animal[] {
-        animalList = animalList.filter(animal => animal.animal_id !== id);
-        return animalList;
+   async delete(id: number): Promise<void> {
+    const { error } = await sp
+        .from('animal')
+        .delete()
+        .eq('animal_id', id);
+
+    if (error) throw error;
     },
 
-    add(newAnimal: Animal): Animal[] {
-        animalList = [...animalList, newAnimal];
-        return animalList;
+    async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<void> {
+    const { error } = await sp
+        .from('animal')
+        .insert({
+            name: newAnimal.Name,
+            species: newAnimal.species,
+            breed: newAnimal.breed,
+            date_of_birth: newAnimal.date_of_birth,
+            sex: newAnimal.sex,
+            arrival_date: newAnimal.arrival_date,
+            biography: newAnimal.biography,
+            care_level: newAnimal.care_level,
+            care_needs: newAnimal.care_needs,
+            vaccinated: newAnimal.vaccinated,
+            spay_neuter: newAnimal.spay_neuter,
+            size: newAnimal.size,
+        });
+
+        if (error) throw error;
     },
 
-    update(updatedAnimal: Animal): Animal[] {
-        animalList = animalList.map(animal =>
-            animal.animal_id === updatedAnimal.animal_id ? updatedAnimal : animal
-        );
-        return animalList;
-    }
+    async update(updatedAnimal: Animal): Promise<void> {
+        const { error } = await sp
+            .from('animal')
+            .update({
+                name: updatedAnimal.Name,
+                species: updatedAnimal.species,
+                breed: updatedAnimal.breed,
+                date_of_birth: updatedAnimal.date_of_birth,
+                sex: updatedAnimal.sex,
+                biography: updatedAnimal.biography,
+                care_level: updatedAnimal.care_level,
+                care_needs: updatedAnimal.care_needs,
+                vaccinated: updatedAnimal.vaccinated,
+                spay_neuter: updatedAnimal.spay_neuter,
+                size: updatedAnimal.size
+            })
+            .eq('animal_id', updatedAnimal.animal_id);
+
+        if (error) throw error;
+    },
 };

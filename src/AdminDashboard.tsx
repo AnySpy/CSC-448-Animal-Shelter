@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { Animal, image } from './types/animal';
+import type { Animal, image, PendingImage } from './types/animal';
 import { AnimalService } from './services/animalService';
 import type { Account } from './types/account';
 import { AccountService } from './services/accountService';
@@ -45,12 +45,12 @@ function AdminDashboard() {
     const [biography, setBiography] = useState('');
     const [care_level, setCareLevel] = useState('');
     const [care_needs, setCareNeeds] = useState('');
-    const [vaccinated, setVaccinated] = useState('');
-    const [spay_neuter, setSpayNeuter] = useState('');
+    const [vaccinated, setVaccinated] = useState<boolean>(false);
+    const [spay_neuter, setSpayNeuter] = useState<boolean>(false);
     const [size, setSize] = useState('');
     const [images, setImages] = useState<image[]>([]); //empty array of images from supabase
-    const [imgFiles, setImgFiles] = useState<File[]>([]) //empty list of files for when images need to be uploaded.
-    const [image_alt, setImageAlt] = useState('');
+    const [imgFiles, setImgFiles] = useState<PendingImage[]>([]) //empty list of files for when images need to be uploaded.
+    
 
     // ? Creation states for user form inputs
     const [first_name, setFirstName] = useState('');
@@ -68,23 +68,25 @@ function AdminDashboard() {
         setBiography('');
         setCareLevel('');
         setCareNeeds('');
-        setVaccinated('');
-        setSpayNeuter('');
+        setVaccinated(false);
+        setSpayNeuter(false);
         setSize('');
+
         setImages([]);
-        setImageAlt('');
-        
+        setImgFiles([]);
+
         setEditingAnimal(null);
     };
-    
+
     const handleAnimalOpenCreate = () => {
         resetAnimalForm();
         setIsAnimalModalOpen(true);
-    }
+    };
 
     const handleAnimalOpenEdit = (animal: Animal) => {
+        resetAnimalForm();
+
         setEditingAnimal(animal);
-        setId(animal.animal_id)
         setName(animal.Name);
         setSpecies(animal.species);
         setBreed(animal.breed);
@@ -93,72 +95,66 @@ function AdminDashboard() {
         setBiography(animal.biography);
         setCareLevel(String(animal.care_level));
         setCareNeeds(animal.care_needs);
-        setVaccinated(String(animal.vaccinated));
-        setSpayNeuter(String(animal.spay_neuter));
+        setVaccinated(animal.vaccinated);
+        setSpayNeuter(animal.spay_neuter);
         setSize(animal.size);
-        setImages(animal.images);
+        setImages(animal.images ?? []);
+
         setIsAnimalModalOpen(true);
-    }
+    };
 
     const handleAnimalCloseModal = () => {
         resetAnimalForm();
         setIsAnimalModalOpen(false);
     }
 
-    //!!!!!! NEEDS REWRITE FOR SUBMSSION TO SUPABASE
-    const handleAnimalSubmit = (e: React.SubmitEvent) => {
-        e.preventDefault();
 
-        // ? In the DB, this will all be bound to a single action. I just went through and made it really silly first so I can fix it later.
-        const parsedVaccinated = vaccinated.toLowerCase() === 'true' || vaccinated === 'yes' || vaccinated === '1';
-        const parsedSpayNeuter = spay_neuter.toLowerCase() === 'true' || spay_neuter === 'yes' || spay_neuter === '1';
+    const handleAnimalSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    try {
+        const animalData = {
+            Name: name,
+            species,
+            breed,
+            date_of_birth,
+            sex,
+            biography,
+            care_level: Number(care_level),
+            care_needs,
+            vaccinated,
+            spay_neuter,
+            size
+        };
 
         if (editingAnimal) {
-            const updatedAnimal: Animal = {
+            // Updating an existing animal
+            await AnimalService.update({
                 ...editingAnimal,
-                Name: name,
-                species,
-                breed,
-                date_of_birth,
-                sex,
-                biography,
-                care_level: Number(care_level),
-                care_needs,
-                vaccinated: parsedVaccinated,
-                spay_neuter: parsedSpayNeuter,
-                size,
-                images,
-                
-            };
-
-            const updatedList = AnimalService.update(updatedAnimal);
-            setAnimals(updatedList);
+                ...animalData
+            });
         } else {
-            const newAnimal: Animal = {
-                // ? Just a random ID generator
-                animal_id: Date.now(),
-                Name: name,
-                species,
-                breed,
-                date_of_birth,
-                sex,
-                arrival_date: String(Date.now()),
-                biography,
-                care_level: Number(care_level),
-                care_needs,
-                vaccinated: parsedVaccinated,
-                spay_neuter: parsedSpayNeuter,
-                size,
-                adoption_status: 'Available',
-                images, //image_url,
-            };
-
-            const updatedList = AnimalService.add(newAnimal);
-            setAnimals(updatedList);
+            // Creating a new animal
+            await AnimalService.add({
+                ...animalData,
+                arrival_date: new Date().toISOString().slice(0, 10),
+                adoption_status: 'Available'
+            });
         }
 
+        // Refresh the animal list from Supabase
+        const results = await AnimalService.getAllAnimals();
+        setAnimals(results);
+
         handleAnimalCloseModal();
-    };
+
+    } catch (error) {
+    console.error('Error saving animal:', error);
+    if (error instanceof Error) {
+        console.error('Error message:', error.message);
+    }
+}
+};
 
     const resetUserForm = () => {
         setFirstName('');
@@ -247,7 +243,8 @@ function AdminDashboard() {
                         Add Animal
                     </button>
                 </div>
-
+            </div>
+            
                 {isAnimalsOpen && (
                     <div className="animal-table">
                         {animals.map(animal => (
@@ -257,18 +254,24 @@ function AdminDashboard() {
                                     <button onClick={() => handleAnimalOpenEdit(animal)}>
                                         Edit
                                     </button>
-                                    <button onClick={() => {
-                                        const updatedList = AnimalService.delete(animal.animal_id);
+                                    <button onClick={async () => {
+                                    try {
+                                        await AnimalService.delete(animal.animal_id);
+
+                                        const updatedList = await AnimalService.getAllAnimals();
                                         setAnimals(updatedList);
+                                    } catch (error) {
+                                        console.error('Error deleting animal:', error);
+                                    }
                                     }}>
-                                        Delete
-                                    </button>
+                                    Delete
+                                </button>
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
-            </div>
+            
 
             { /* "Table" for managing users */ }
             <div className="admin-section">
@@ -322,103 +325,286 @@ function AdminDashboard() {
                 <div className='modal-backdrop'>
                     <div className='modal-content'>
                         <h2>{editingAnimal ? 'Editing Animal' : 'Add New Animal'}</h2>
-                        <form onSubmit={handleAnimalSubmit} className='animal-form'>
-                            <input
-                                type='text'
-                                placeholder='name'
-                                value={name}
-                                onChange={e => setName(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='species'
-                                value={species}
-                                onChange={e => setSpecies(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='breed'
-                                value={breed}
-                                onChange={e => setBreed(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='date of birth'
-                                value={date_of_birth}
-                                onChange={e => setDOB(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='sex'
-                                value={sex}
-                                onChange={e => setSex(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='biography'
-                                value={biography}
-                                onChange={e => setBiography(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='care level'
-                                value={care_level}
-                                onChange={e => setCareLevel(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='care needs'
-                                value={care_needs}
-                                onChange={e => setCareNeeds(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='vaccinated'
-                                value={vaccinated}
-                                onChange={e => setVaccinated(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='spay neuter'
-                                value={spay_neuter}
-                                onChange={e => setSpayNeuter(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='size'
-                                value={size}
-                                onChange={e => setSize(e.target.value)}
-                            />
-                            <input
-                                type='file'
-                                accept='image/*'
-                                placeholder='image files'
-                                multiple
-                                onChange={(e) => {
-                                    if (e.target.files) {
-                                        setImgFiles(Array.from(e.target.files));
-                                    }
-                                }}
-                            />
-                            <input
-                                type='text'
-                                placeholder='image alt'
-                                value={image_alt}
-                                onChange={e => setImageAlt(e.target.value)}
-                            />
-                            <div className='modal-actions'>
-                                <button type='submit'>
-                                    {editingAnimal ? 'Update Animal' : 'Save Animal'}
-                                </button>
-                                <button type='button' onClick={handleAnimalCloseModal}>
-                                    Cancel
-                                </button>
+                        
+                            <form onSubmit={handleAnimalSubmit} className='animal-form'>
+                                <label htmlFor="animal-name">Name</label>
+                                <input
+                                    id="animal-name"
+                                    type="text"
+                                    placeholder="Name"
+                                    value={name}
+                                    onChange={e => setName(e.target.value)}
+                                />
+
+                                <label htmlFor="animal-species">Type</label>
+                                <select
+                                    id="animal-species"
+                                    value={species}
+                                    onChange={e => setSpecies(e.target.value)}
+                                >
+                                    <option value="">Select species</option>
+                                    <option value="cat">Cat</option>
+                                    <option value="dog">Dog</option>
+                                </select>
+
+                                <label htmlFor="animal-breed">Breed</label>
+                                <input
+                                    id="animal-breed"
+                                    type="text"
+                                    placeholder="Breed"
+                                    value={breed}
+                                    onChange={e => setBreed(e.target.value)}
+                                />
+
+                                <label htmlFor="animal-date-of-birth">Date of Birth</label>
+                                <input
+                                    id="animal-date-of-birth"
+                                    type="date"
+                                    value={date_of_birth}
+                                    onChange={e => setDOB(e.target.value)}
+                                />
+
+                                <label htmlFor="animal-sex">Gender</label>
+                                <select
+                                    id="animal-sex"
+                                    value={sex}
+                                    onChange={e => setSex(e.target.value)}
+                                >
+                                    <option value="">Select gender</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                </select>
+
+                                <label htmlFor="animal-biography">Bio</label>
+                                <textarea
+                                    id="animal-biography"
+                                    placeholder="Animal biography"
+                                    value={biography}
+                                    onChange={e => setBiography(e.target.value)}
+                                />
+
+                                <label htmlFor="animal-care-level">Care Level</label>
+                                <select
+                                    id="animal-care-level"
+                                    value={care_level}
+                                    onChange={e => setCareLevel(e.target.value)}
+                                >
+                                    <option value="">Select care level</option>
+                                    <option value="0">0</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                </select>
+
+                                <label htmlFor="animal-care-needs">Care Needs</label>
+                                <textarea
+                                    id="animal-care-needs"
+                                    placeholder="Describe care needs"
+                                    value={care_needs}
+                                    onChange={e => setCareNeeds(e.target.value)}
+                                />
+
+                                <label htmlFor="animal-vaccinated">Vaccinated</label>
+                                <select
+                                    id="animal-vaccinated"
+                                    value={vaccinated ? "true" : "false"}
+                                    onChange={e => setVaccinated(e.target.value === "true")}
+                                >
+                                    <option value="true">Yes</option>
+                                    <option value="false">No</option>
+                                </select>
+
+                                <label htmlFor="animal-spay-neuter">Spayed/Neutered</label>
+                                <select
+                                    id="animal-spay-neuter"
+                                    value={spay_neuter ? "true" : "false"}
+                                    onChange={e => setSpayNeuter(e.target.value === "true")}
+                                >
+                                    <option value="true">Yes</option>
+                                    <option value="false">No</option>
+                                </select>
+
+                                <label htmlFor="animal-size">Size</label>
+                                <select
+                                    id="animal-size"
+                                    value={size}
+                                    onChange={e => setSize(e.target.value)}
+                                >
+                                    <option value="">Select size</option>
+                                    <option value="small">Small</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="large">Large</option>
+                                </select>
+
+                                <div className='modal-actions'>
+                                    <button type='submit'>
+                                        {editingAnimal ? 'Update Animal' : 'Save Animal'}
+                                    </button>
+                                    <button type='button' onClick={handleAnimalCloseModal}>
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+
+                        
+                        {/* Image Manager */}
+                            <div className="image-management">
+                                <h3>Animal Images</h3>
+
+                                <div className="image-list">
+
+                                    {/* Existing uploaded images */}
+                                    {images.map((img, index) => (
+                                        <div className="image-row" key={img.image_id}>
+
+                                            <span>
+                                                {img.path.split('/').pop()}
+                                            </span>
+
+                                            <select
+                                                value={img.primary ? "yes" : "no"}
+                                                onChange={(e) => {
+                                                    const isPrimary = e.target.value === "yes";
+
+                                                    setImages(prev => prev.map((image, i) => ({
+                                                        ...image,
+                                                        primary: isPrimary
+                                                            ? i === index
+                                                            : i === index ? false : image.primary
+                                                    })));
+                                                }}
+                                            >
+                                                <option value="yes">Primary</option>
+                                                <option value="no">Not Primary</option>
+                                            </select>
+
+                                            <span>{index + 1}</span>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setImages(prev =>
+                                                        prev.filter(image => image.image_id !== img.image_id)
+                                                    );
+                                                }}
+                                            >
+                                                Delete
+                                            </button>
+
+                                            <input
+                                                className="image-alt"
+                                                type="text"
+                                                placeholder="Image alt text..."
+                                                value={img.alt_text ?? ""}
+                                                onChange={(e) => {
+                                                    setImages(prev => prev.map((image, i) =>
+                                                        i === index
+                                                            ? { ...image, alt_text: e.target.value }
+                                                            : image
+                                                    ));
+                                                }}
+                                            />
+                                        </div>
+                                    ))}
+
+                                    {/* Newly selected files */}
+                                    {imgFiles.length > 0 && (
+                                        <>
+                                            <div className="new-images-label">
+                                                New Images (Pending Upload)
+                                            </div>
+
+                                            {imgFiles.map((img, index) => (
+                                                <div className="image-entry" key={`${img.file.name}-${index}`}>
+
+                                                    <span>{img.file.name}</span>
+
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Image alt text..."
+                                                        value={img.alt_text}
+                                                        onChange={(e) => {
+                                                            setImgFiles(prev => prev.map((item, i) =>
+                                                                i === index
+                                                                    ? { ...item, alt_text: e.target.value }
+                                                                    : item
+                                                            ));
+                                                        }}
+                                                    />
+
+                                                    <label>
+                                                        <input
+                                                            type="radio"
+                                                            name="primary-image"
+                                                            checked={img.primary}
+                                                            onChange={() => {
+                                                                setImages(prev => prev.map(image => ({
+                                                                    ...image,
+                                                                    primary: false
+                                                                })));
+
+                                                                setImgFiles(prev => prev.map((item, i) => ({
+                                                                    ...item,
+                                                                    primary: i === index
+                                                                })));
+                                                            }}
+                                                        />
+                                                        Primary
+                                                    </label>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setImgFiles(prev =>
+                                                                prev.filter((_, i) => i !== index)
+                                                            );
+                                                        }}
+                                                    >
+                                                        Delete
+                                                    </button>
+
+                                                </div>
+                                            ))}
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Add image control */}
+                                <div className="add-image">
+                                    <label className="add-image-label">
+                                        Add Image:
+                                    </label>
+
+                                    <label htmlFor="add-image-file" className="file-picker">
+                                        Choose Files
+                                    </label>
+
+                                    <input
+                                        id="add-image-file"
+                                        className="hidden-file-input"
+                                        type="file"
+                                        multiple
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            const selectedFiles = Array.from(e.target.files ?? []);
+
+                                            setImgFiles(prev => [
+                                                ...prev,
+                                                ...selectedFiles.map(file => ({
+                                                    file,
+                                                    alt_text: '',
+                                                    primary: false
+                                                }))
+                                            ]);
+
+                                            e.target.value = '';
+                                        }}
+                                    />
+                                </div>
                             </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-            
+                        </div>
+                        </div>
+                    )}      
             { /* Popup for adding user */ }
             {isUserModalOpen && (
                 <div className='modal-backdrop'>

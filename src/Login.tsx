@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
+import './AuthPage.css'
 
 function Login() {
     const navigate = useNavigate()

@@ -1,4 +1,6 @@
 
+import './About.css'
+
 const volunteerOpportunities = [
 	{
 		name: 'Shelter support',

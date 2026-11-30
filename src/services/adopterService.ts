@@ -1,0 +1,22 @@
+import { supabase } from '../lib/supabase'
+
+export interface AdopterInfoUpdate {
+	prefered_species: string
+	prefered_breed: string
+	current_address: string
+	pet_experience: string
+}
+
+export async function saveAdopterInfo(
+	adopterId: string,
+	updatedData: AdopterInfoUpdate,
+): Promise<void> {
+	const { error } = await supabase
+		.from('adopter_info')
+		.upsert(
+			{ adopter_id: adopterId, ...updatedData },
+			{ onConflict: 'adopter_id' },
+		)
+
+	if (error) throw new Error(`Unable to save adopter_info: ${error.message}`)
+}

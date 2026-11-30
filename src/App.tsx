@@ -10,8 +10,10 @@ import Login from './Login'
 import Register from './Register'
 import Animal from './AnimalDetails'
 import AdminDashboard from './AdminDashboard'
+import AccountSettings from './AccountSettings'
 import PrivacyPolicy from './PrivacyPolicy'
 
+{/** function to get the display name from the */}
 function getDisplayName(user: User): string {
 	const metadata = user.user_metadata as
 		| { full_name?:string; name?: string; given_name?: string; }
@@ -29,6 +31,14 @@ function getDisplayName(user: User): string {
 	return user.email ?? 'Account'
 }
 
+function getAvatarUrl(user: User): string | undefined {
+	const metadata = user.user_metadata as
+		| { avatar_url?: string; picture?: string }
+		| undefined
+
+	return metadata?.avatar_url || metadata?.picture
+}
+
 function App() {
 	const { user, loading, signOut } = useAuth()
 
@@ -44,17 +54,56 @@ function App() {
 					<div className="nav-links">
 						<NavLink className="navItem" to="/" end>Home</NavLink>
 						<NavLink className="navItem" to="/about">About</NavLink>
-						{loading ? null : user ? (
-							<>
-								<span className='navItem'>{getDisplayName(user)}</span>
-								<button type='button' className='button-box' onClick={signOut}>
-									Sign Out
-								</button>
-							</>
-						) : (
-							<NavLink className="navItem button-box" to="/login">
-								Login <span aria-hidden="true">↗</span>
-							</NavLink>
+						{!loading && (
+							<details className="nav-account-menu">
+								<summary
+									className="account-menu-trigger"
+									aria-label={user ? 'Open account menu' : 'Open login menu'}
+								>
+									{user && getAvatarUrl(user) ? (
+										<img className="account-menu-avatar" src={getAvatarUrl(user)} alt="" />
+									) : (
+										<svg className="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+											<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z" />
+										</svg>
+									)}
+								</summary>
+								<div className="nav-account-menu__options">
+									{user ? (
+										<>
+											<div className="account-menu-heading">
+												<strong>{getDisplayName(user)}</strong>
+												{user.email && <span>{user.email}</span>}
+											</div>
+											<NavLink
+												className="nav-account-menu__link"
+												to="/account"
+												onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+											>
+												Your Information
+											</NavLink>
+											<button
+												className="nav-account-menu__sign-out"
+												type="button"
+												onClick={(event) => {
+													event.currentTarget.closest('details')?.removeAttribute('open')
+													void signOut()
+												}}
+											>
+												Sign out
+											</button>
+										</>
+									) : (
+										<NavLink
+											className="nav-account-menu__login"
+											to="/login"
+											onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+										>
+											Login
+										</NavLink>
+									)}
+								</div>
+							</details>
 						)}
 					</div>
 				</nav>
@@ -68,6 +117,7 @@ function App() {
 					<Route path="/about" element={<About />} />
 					<Route path="/login" element={<Login />} />
 					<Route path="/register" element={<Register />} />
+					<Route path="/account" element={<AccountSettings />} />
 					<Route path="/admin" element={<AdminDashboard />} />
 					<Route path="/animals/:id" element={<Animal />} />
 					<Route path="/privacy" element={<PrivacyPolicy />} />

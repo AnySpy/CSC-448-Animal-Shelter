@@ -12,7 +12,7 @@ function Home() {
 		async function loadAnimals() {
 			try{
 				const results = await AnimalService.getAllCards();
-				setAnimals(results.filter(animalCard => animalCard.adoption_status == "shelter"));
+				setAnimals(results.filter(animalCard => animalCard.adoption_status == "available"));
 			} catch(error) {
 				console.error('Error loading animals: ', error)
 			}

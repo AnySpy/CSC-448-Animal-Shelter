@@ -6,6 +6,13 @@ export interface image {
     path: string;
     primary: boolean;
     image_sequence: number;
+    alt_text: string;
+}
+
+export interface PendingImage {
+    file: File;
+    alt_text: string;
+    primary: boolean;
 }
 
 export interface Animal {

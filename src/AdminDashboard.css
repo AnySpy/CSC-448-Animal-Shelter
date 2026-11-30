@@ -278,3 +278,289 @@
         padding: 24px 20px;
     }
 }
+
+
+/* Image Management Section ================================================= */
+
+/* Main container */
+.image-management {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #ddd;
+}
+
+.image-management h3 {
+    margin-bottom: 12px;
+}
+
+/* List of existing images */
+.image-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.image-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px 40px 65px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #f7f8f7;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.image-row span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+}
+
+.image-row select {
+    width: 100%;
+    margin: 0;
+}
+
+.image-row button {
+    padding: 6px 8px;
+    font-size: 12px;
+    color: #a94442;
+    border: 1px solid #a94442;
+    border-radius: 3px;
+    background: white;
+    cursor: pointer;
+}
+
+.image-row button:hover {
+    color: white;
+    background: #a94442;
+}
+
+/* Existing image alt text */
+.image-alt {
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 13px;
+}
+
+/* Add image area */
+.add-image {
+    margin-top: 15px;
+    padding: 15px;
+    border: 1px dashed #bbb;
+    border-radius: 4px;
+    background: #fafafa;
+}
+
+.add-image-label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+/* Hidden file input */
+.hidden-file-input {
+    display: none !important;
+}
+
+/* Custom file picker */
+.add-image .file-picker {
+    display: inline-block;
+    padding: 9px 16px;
+    margin: 0;
+    background-color: #17394a;
+    color: white;
+    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.add-image .file-picker:hover {
+    background-color: #28576b;
+}
+
+.file-picker-hint {
+    color: #d8d6d6;
+    font-size: 13px;
+}
+
+/* Newly selected image entries */
+.image-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-top: 8px;
+    background-color: #f4f6fa;
+    border: 1px solid #d9deea;
+    border-radius: 6px;
+    color: #26334a;
+    font-size: 14px;
+}
+
+/* File name */
+.image-entry span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Alt text input for new images */
+.image-entry input[type="text"] {
+    flex: 1;
+    min-width: 120px;
+    padding: 7px 9px;
+    border: 1px solid #cbd2df;
+    border-radius: 4px;
+    background-color: white;
+    color: #26334a;
+    font-size: 13px;
+}
+
+.image-entry input[type="text"]:focus {
+    outline: none;
+    border-color: #536d9a;
+    box-shadow: 0 0 0 2px rgba(83, 109, 154, 0.15);
+}
+
+/* Primary image selection */
+.image-entry label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #26334a;
+}
+
+/* Delete button */
+.image-entry button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    background-color: #8b3540;
+    color: white;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.image-entry button:hover {
+    background-color: #6e2832;
+}
+
+/* New images heading */
+.new-images-label {
+    margin-top: 14px;
+    margin-bottom: 6px;
+    color: #26334a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Animal Form Layout ====================================================== */
+
+.animal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Field labels */
+.animal-form label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #17394a;
+    margin-top: 5px;
+}
+
+/* Form controls */
+.animal-form input,
+.animal-form select,
+.animal-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid #cbd1cc;
+    border-radius: 3px;
+    background-color: white;
+    color: #17394a;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+/* Dropdowns */
+.animal-form select {
+    cursor: pointer;
+    appearance: auto;
+}
+
+/* Text areas */
+.animal-form textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+/* Focus appearance */
+.animal-form input:focus,
+.animal-form select:focus,
+.animal-form textarea:focus {
+    outline: none;
+    border-color: #527d82;
+    box-shadow: 0 0 0 2px rgba(82, 125, 130, 0.12);
+}
+
+/* Placeholder text */
+.animal-form input::placeholder,
+.animal-form textarea::placeholder {
+    color: #999;
+}
+
+/* Modal buttons */
+.animal-form .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.animal-form .modal-actions button {
+    padding: 10px 18px;
+    border: 1px solid #cbd1cc;
+    border-radius: 3px;
+    background: white;
+    color: #17394a;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.animal-form .modal-actions button[type="submit"] {
+    background: #bd503b;
+    color: white;
+    border-color: #bd503b;
+}
+
+.animal-form .modal-actions button:hover {
+    opacity: 0.9;
+}
+
+/* Smaller screens */
+@media (max-width: 500px) {
+    .image-row {
+        grid-template-columns: minmax(0, 1fr) 75px 30px;
+    }
+
+    .image-row button {
+        grid-column: 1 / -1;
+    }
+}

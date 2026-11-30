@@ -1,11 +1,9 @@
-import { mockAnimals } from "../data/mockAnimals";
-import { type Animal, type AnimalCard } from "../types/animal";
+import { type Animal, type AnimalCard, type image, type PendingImage } from "../types/animal";
 import {supabase} from "../lib/supabase";
 
 // ? This stores the list of animals. This should be hooked up to the DB once it's ready.
 
 let sp = supabase
-let animalList: Animal[] = [...mockAnimals]
 
 export const AnimalService = {
     async getAllCards(): Promise<AnimalCard[]> {
@@ -53,10 +51,10 @@ export const AnimalService = {
         .select('*')
         .eq('animal_id', id)
         .single();
-        
+        if(error) throw error;
 
         const animal = data as Animal
-        if(error) throw error;
+        
 
         const animalWithImages = {
             ...animal,
@@ -71,20 +69,112 @@ export const AnimalService = {
         return animalWithImages
     },
 
-    delete(id: number): Animal[] {
-        animalList = animalList.filter(animal => animal.animal_id !== id);
-        return animalList;
+   async delete(id: number): Promise<void> {
+    const { error } = await sp
+        .from('animal')
+        .delete()
+        .eq('animal_id', id);
+
+    if (error) throw error;
     },
 
-    add(newAnimal: Animal): Animal[] {
-        animalList = [...animalList, newAnimal];
-        return animalList;
+    async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<Animal> {
+    const {data, error } = await sp
+        .from('animal')
+        .insert({
+            name: newAnimal.Name,
+            species: newAnimal.species,
+            breed: newAnimal.breed,
+            date_of_birth: newAnimal.date_of_birth,
+            sex: newAnimal.sex,
+            arrival_date: newAnimal.arrival_date,
+            biography: newAnimal.biography,
+            care_level: newAnimal.care_level,
+            care_needs: newAnimal.care_needs,
+            vaccinated: newAnimal.vaccinated,
+            spay_neuter: newAnimal.spay_neuter,
+            size: newAnimal.size,
+        }).select('animal_id').single();;
+
+        
+        if (error) throw error;
+
+        const result = await this.getById(data.animal_id);
+        if (!result) throw new Error("Animal was created but could not be retrieved.");
+        return result;
     },
 
-    update(updatedAnimal: Animal): Animal[] {
-        animalList = animalList.map(animal =>
-            animal.animal_id === updatedAnimal.animal_id ? updatedAnimal : animal
-        );
-        return animalList;
+    async update(updatedAnimal: Animal): Promise<void> {
+        const { error } = await sp
+            .from('animal')
+            .update({
+                name: updatedAnimal.Name,
+                species: updatedAnimal.species,
+                breed: updatedAnimal.breed,
+                date_of_birth: updatedAnimal.date_of_birth,
+                sex: updatedAnimal.sex,
+                biography: updatedAnimal.biography,
+                care_level: updatedAnimal.care_level,
+                care_needs: updatedAnimal.care_needs,
+                vaccinated: updatedAnimal.vaccinated,
+                spay_neuter: updatedAnimal.spay_neuter,
+                size: updatedAnimal.size
+            })
+            .eq('animal_id', updatedAnimal.animal_id);
+
+        if (error) throw error;
+    },
+
+    async uploadImage(animalId: number,pendingImage: PendingImage,sequence: number) {
+    // Generate a unique filename
+    const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`;
+
+    // Upload the actual file
+    const { error: uploadError } = await sp.storage
+        .from('animal_images')
+        .upload(fileName, pendingImage.file);
+
+    if (uploadError) throw uploadError;
+
+    // Create the database record
+    const { data, error: insertError } = await sp
+        .from('animal_images')
+        .insert({
+            animal_id: animalId,
+            path: fileName,
+            primary: pendingImage.primary,
+            image_sequence: sequence,
+            alt_text: pendingImage.alt_text
+        })
+        .select()
+        .single();
+
+    // If database insertion fails, remove the uploaded file
+    if (insertError) {
+        await sp.storage
+            .from('animal_images')
+            .remove([fileName]);
+
+        throw insertError;
     }
+
+    return data;
+},
+
+async deleteImage(img: image) {
+    // Delete physical file
+    const { error: storageError } = await sp.storage
+        .from('animal_images')
+        .remove([img.path]);
+
+    if (storageError) throw storageError;
+
+    // Delete database record
+    const { error: dbError } = await sp
+        .from('animal_images')
+        .delete()
+        .eq('image_id', img.image_id);
+
+    if (dbError) throw dbError;
+},
 };

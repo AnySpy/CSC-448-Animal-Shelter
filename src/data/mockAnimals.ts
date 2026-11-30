@@ -24,6 +24,7 @@ export const mockAnimals: Animal[] = [
             path: "https://www.akc.org/wp-content/uploads/2021/09/Golden-Retriever-head-portrait-outdoors.jpg",
             primary: true,
             image_sequence: 0,
+            alt_text: "sample"
         }],
     },
     {
@@ -47,6 +48,7 @@ export const mockAnimals: Animal[] = [
             path: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTDCTkdJUVHvnwCSv4zDZf8TgTjZ6r5Lw72iTQCt9oFXfhMbkyVbcwWhXg&s=10",
             primary: true,
             image_sequence: 0,
+            alt_text: "sample"
         }],
     }
 ]

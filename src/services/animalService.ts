@@ -1,4 +1,3 @@
-import { mockAnimals } from "../data/mockAnimals";
 import { type Animal, type AnimalCard, type image, type PendingImage } from "../types/animal";
 import {supabase} from "../lib/supabase";
 

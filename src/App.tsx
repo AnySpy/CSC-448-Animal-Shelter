@@ -80,7 +80,7 @@ function App() {
 												to="/account"
 												onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
 											>
-												Manage account info
+												Your Information
 											</NavLink>
 											<button
 												className="nav-account-menu__sign-out"

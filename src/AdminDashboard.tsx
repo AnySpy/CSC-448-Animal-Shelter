@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Animal } from './types/animal';
 import { AnimalService } from './services/animalService';
+import { mockAnimals } from './data/mockAnimals';
 import type { Account } from './types/account';
 import { AccountService } from './services/accountService';
 
@@ -10,7 +11,7 @@ import './AdminDashboard.css';
 
 function AdminDashboard() {
     // ? Local state so the form updates automatically when an update is sent.
-    const [animals, setAnimals] = useState<Animal[]>(AnimalService.getAll());
+    const [animals, setAnimals] = useState<Animal[]>([...mockAnimals]);
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
     const [isAnimalsOpen, setIsAnimalsOpen] = useState(false);
@@ -33,7 +34,6 @@ function AdminDashboard() {
     const [spay_neuter, setSpayNeuter] = useState('');
     const [size, setSize] = useState('');
     const [image_url, setImageURL] = useState('');
-    const [image_alt, setImageAlt] = useState('');
 
     // ? Creation states for user form inputs
     const [first_name, setFirstName] = useState('');
@@ -55,7 +55,6 @@ function AdminDashboard() {
         setSpayNeuter('');
         setSize('');
         setImageURL('');
-        setImageAlt('');
         
         setEditingAnimal(null);
     };
@@ -78,8 +77,7 @@ function AdminDashboard() {
         setVaccinated(String(animal.vaccinated));
         setSpayNeuter(String(animal.spay_neuter));
         setSize(animal.size);
-        setImageURL(animal.image_url);
-        setImageAlt(animal.image_alt);
+        setImageURL(animal.images.find(image => image.primary)?.path ?? animal.images[0]?.path ?? '');
         setIsAnimalModalOpen(true);
     }
 
@@ -94,8 +92,26 @@ function AdminDashboard() {
         // ? In the DB, this will all be bound to a single action. I just went through and made it really silly first so I can fix it later.
         const parsedVaccinated = vaccinated.toLowerCase() === 'true' || vaccinated === 'yes' || vaccinated === '1';
         const parsedSpayNeuter = spay_neuter.toLowerCase() === 'true' || spay_neuter === 'yes' || spay_neuter === '1';
+        const imagePath = image_url.trim();
 
         if (editingAnimal) {
+            const primaryImage = editingAnimal.images.find(image => image.primary) ?? editingAnimal.images[0];
+            const images = imagePath
+                ? primaryImage
+                    ? editingAnimal.images.map(image =>
+                        image === primaryImage ? { ...image, path: imagePath, primary: true } : image
+                    )
+                    : [
+                        ...editingAnimal.images,
+                        {
+                            animal_id: editingAnimal.animal_id,
+                            image_id: Date.now(),
+                            path: imagePath,
+                            primary: true,
+                            image_sequence: 0,
+                        },
+                    ]
+                : editingAnimal.images.filter(image => image !== primaryImage);
             const updatedAnimal: Animal = {
                 ...editingAnimal,
                 Name: name,
@@ -109,16 +125,15 @@ function AdminDashboard() {
                 vaccinated: parsedVaccinated,
                 spay_neuter: parsedSpayNeuter,
                 size,
-                image_url,
-                image_alt,
+                images,
             };
 
             const updatedList = AnimalService.update(updatedAnimal);
             setAnimals(updatedList);
         } else {
+            const animalId = Date.now();
             const newAnimal: Animal = {
-                // ? Just a random ID generator
-                animal_id: Date.now(),
+                animal_id: animalId,
                 Name: name,
                 species,
                 breed,
@@ -132,8 +147,15 @@ function AdminDashboard() {
                 spay_neuter: parsedSpayNeuter,
                 size,
                 adoption_status: 'Available',
-                image_url,
-                image_alt,
+                images: imagePath
+                    ? [{
+                        animal_id: animalId,
+                        image_id: animalId,
+                        path: imagePath,
+                        primary: true,
+                        image_sequence: 0,
+                    }]
+                    : [],
             };
 
             const updatedList = AnimalService.add(newAnimal);
@@ -377,12 +399,6 @@ function AdminDashboard() {
                                 placeholder='image url'
                                 value={image_url}
                                 onChange={e => setImageURL(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='image alt'
-                                value={image_alt}
-                                onChange={e => setImageAlt(e.target.value)}
                             />
                             <div className='modal-actions'>
                                 <button type='submit'>

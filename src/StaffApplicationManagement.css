@@ -1,0 +1,146 @@
+.staff-applications {
+	display: grid;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+.staff-applications-header,
+.staff-application-row,
+.staff-application-actions,
+.staff-application-form-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.staff-applications-header h2,
+.staff-application-form h3 {
+	color: var(--color-primary);
+	font-size: 1.05rem;
+}
+
+.staff-applications-header button,
+.staff-application-actions button,
+.staff-application-form-actions button {
+	padding: 8px 11px;
+	border: 1px solid #d0d7de;
+	border-radius: 5px;
+	background: #fff;
+	color: var(--color-primary);
+	font: inherit;
+	font-size: 0.85rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.staff-applications-header button,
+.staff-application-form-actions button[type='submit'] {
+	border-color: var(--color-accent);
+	background: var(--color-accent);
+	color: #fff;
+}
+
+.staff-applications-message {
+	margin: 0;
+	padding: 12px 14px;
+	border-radius: 5px;
+	background: #f5f2ec;
+	color: #57606a;
+	font-size: 0.875rem;
+}
+
+.staff-applications-message.has-error {
+	color: var(--color-accent);
+}
+
+.staff-application-form {
+	display: grid;
+	gap: 14px;
+	padding: 18px;
+	border: 1px solid #d8dee4;
+	border-radius: 6px;
+	background: #f5f2ec;
+}
+
+.staff-application-form-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.staff-application-form-fields label {
+	display: grid;
+	gap: 6px;
+	color: var(--color-primary);
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.staff-application-form-fields input {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 38px;
+	padding: 8px 10px;
+	border: 1px solid #d0d7de;
+	border-radius: 5px;
+	background: #fff;
+	color: var(--color-primary);
+	font: inherit;
+	font-weight: 400;
+}
+
+.staff-application-form-actions {
+	justify-content: flex-start;
+}
+
+.staff-application-list {
+	display: grid;
+	gap: 10px;
+}
+
+.staff-application-row {
+	padding: 14px 16px;
+	border: 1px solid #d8dee4;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.staff-application-row strong {
+	color: var(--color-primary);
+	text-transform: capitalize;
+}
+
+.staff-application-row p {
+	margin-top: 4px;
+	overflow-wrap: anywhere;
+	color: #656d76;
+	font-size: 0.82rem;
+}
+
+.staff-application-actions button:last-child {
+	color: #8d3026;
+}
+
+.staff-application-actions button:disabled,
+.staff-application-form-actions button:disabled {
+	cursor: wait;
+	opacity: 0.65;
+}
+
+.staff-applications button:focus-visible,
+.staff-application-form-fields input:focus-visible {
+	outline: 3px solid rgb(185 79 60 / 25%);
+	outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+	.staff-application-form-fields {
+		grid-template-columns: 1fr;
+	}
+
+	.staff-application-row {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+}

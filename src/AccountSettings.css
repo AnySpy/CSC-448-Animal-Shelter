@@ -97,8 +97,7 @@
 }
 
 .account-settings-edit:focus-visible,
-.account-settings-tabs button:focus-visible,
-.account-settings-empty-state a:focus-visible {
+.account-settings-tabs button:focus-visible {
     outline: 3px solid rgb(185 79 60 / 25%);
     outline-offset: 2px;
 }
@@ -266,6 +265,7 @@
 
 .account-settings-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     border-bottom: 1px solid #d8dee4;
 }
@@ -488,23 +488,6 @@
     font-size: 0.875rem;
 }
 
-.account-settings-empty-state a {
-    display: inline-flex;
-    margin-top: 16px;
-    padding: 8px 12px;
-    border: 1px solid #d0d7de;
-    border-radius: 5px;
-    background: #f5f2ec;
-    color: var(--color-primary);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.account-settings-empty-state a:hover {
-    background: #efe7df;
-}
-
 @media (max-width: 600px) {
     .account-settings-page {
         padding: 24px 16px 48px;
@@ -568,7 +551,7 @@
     }
 
     .account-settings-tabs button {
-        flex: 1;
+        flex: 1 1 40%;
         padding: 10px 6px;
         font-size: 0.85rem;
     }

@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase'
 import { updateAccountProfile } from './services/accountProfileService'
 import { saveAdopterInfo } from './services/adopterService'
 import { AnimalService } from './services/animalService'
+import StaffApplicationManagement from './StaffApplicationManagement'
 import {
 	canDeleteAdoptionApplication,
 	deleteAdoptionApplication,
@@ -114,7 +115,11 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	const [notice, setNotice] = useState('')
 	const [submitting, setSubmitting] = useState(false)
 	const [isEditing, setIsEditing] = useState(false)
-	const [activeTab, setActiveTab] = useState<'saved' | 'activity'>('saved')
+	const [activeTab, setActiveTab] = useState<
+		'activity' | 'manage-adoption' | 'manage-volunteer'
+	>('activity')
+	const [canManageApplications, setCanManageApplications] = useState(false)
+	const [accountRoleError, setAccountRoleError] = useState('')
 	const [adopterInfo, setAdopterInfo] = useState<ProfileRow | null>(null)
 	const [adopterInfoLoading, setAdopterInfoLoading] = useState(true)
 	const [adopterInfoError, setAdopterInfoError] = useState('')
@@ -132,6 +137,8 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		async function fetchAdopterInfo() {
 			setAdopterInfoLoading(true)
 			setAdopterInfoError('')
+			setAccountRoleError('')
+			setCanManageApplications(false)
 			setAdopterInfo(null)
 			setDateOfBirth('')
 			setCurrentAddress('')
@@ -140,6 +147,24 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 			setPreferredBreed('')
 
 			try {
+				const { data: roleData, error: roleError } = await supabase
+					.from('roles')
+					.select('role')
+					.eq('account_id', userId)
+
+				if (active) {
+					if (roleError) {
+						setAccountRoleError(`Unable to load account roles: ${roleError.message}`)
+					} else {
+						const roles = (roleData ?? []).map((row) =>
+							typeof row.role === 'string' ? row.role.trim().toLowerCase() : '',
+						)
+						setCanManageApplications(roles.some((role) =>
+							role === 'staff' || role === 'manager',
+						))
+					}
+				}
+
 				const { data: accountData, error: accountError } = await supabase
 					.from('account')
 					.select('first_name,last_name,date_of_birth')
@@ -522,21 +547,38 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 				<div className="account-settings-tabs" role="group" aria-label="Account content">
 					<button
 						type="button"
-						className={activeTab === 'saved' ? 'is-active' : ''}
-						aria-pressed={activeTab === 'saved'}
-						onClick={() => setActiveTab('saved')}
-					>
-						Saved animals
-					</button>
-					<button
-						type="button"
 						className={activeTab === 'activity' ? 'is-active' : ''}
 						aria-pressed={activeTab === 'activity'}
 						onClick={() => setActiveTab('activity')}
 					>
 						Adoption activity
 					</button>
+					{canManageApplications && (
+						<>
+							<button
+								type="button"
+								className={activeTab === 'manage-adoption' ? 'is-active' : ''}
+								aria-pressed={activeTab === 'manage-adoption'}
+								onClick={() => setActiveTab('manage-adoption')}
+							>
+								Manage adoption applications
+							</button>
+							<button
+								type="button"
+								className={activeTab === 'manage-volunteer' ? 'is-active' : ''}
+								aria-pressed={activeTab === 'manage-volunteer'}
+								onClick={() => setActiveTab('manage-volunteer')}
+							>
+								Manage volunteer applications
+							</button>
+						</>
+					)}
 				</div>
+				{accountRoleError && (
+					<p className="account-applications-message has-error" role="alert">
+						{accountRoleError}
+					</p>
+				)}
 
 				<div
 					className={`account-settings-adopter-status${adopterInfoError ? ' has-error' : ''}`}
@@ -557,17 +599,10 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					</span>
 				</div>
 
-				{activeTab === 'saved' ? (
-					<div className="account-settings-empty-state">
-						<div className="account-settings-empty-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24">
-								<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.75L6 21V4.5Z" />
-							</svg>
-						</div>
-						<h2>No saved animals yet</h2>
-						<p>Animals you save will be easy to find here.</p>
-						<Link to="/#adopt-title">Browse available animals</Link>
-					</div>
+				{activeTab === 'manage-adoption' && canManageApplications ? (
+					<StaffApplicationManagement key="adoption" type="adoption" />
+				) : activeTab === 'manage-volunteer' && canManageApplications ? (
+					<StaffApplicationManagement key="volunteer" type="volunteer" />
 				) : (
 					<section className="account-applications" aria-label="Adoption applications">
 						{applicationsLoading && (

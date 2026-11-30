@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import type { Animal } from './types/animal';
+import React, { useState, useEffect } from 'react';
+import type { Animal, image } from './types/animal';
 import { AnimalService } from './services/animalService';
 import type { Account } from './types/account';
 import { AccountService } from './services/accountService';
@@ -9,8 +9,23 @@ import './AdminDashboard.css';
 // ? Placeholder admin dashboard to test the CMS. Feel free to change as necessary!
 
 function AdminDashboard() {
+    const [animals, setAnimals] = useState<Animal[]>([]);
+    useEffect(() => 
+    {
+        async function loadAnimals() {
+            try{
+                const results = await AnimalService.getAllAnimals();
+                setAnimals(results);
+            } catch(error) {
+                console.error('Error loading animals: ', error)
+            }
+        }
+    
+        loadAnimals();
+    }, [])
+
+    console.log(animals[0])
     // ? Local state so the form updates automatically when an update is sent.
-    const [animals, setAnimals] = useState<Animal[]>(AnimalService.getAll());
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
     const [isAnimalsOpen, setIsAnimalsOpen] = useState(false);
@@ -21,6 +36,7 @@ function AdminDashboard() {
     const [isUsersOpen, setIsUsersOpen] = useState(false);
 
     // ? Creation states for animal form inputs
+    const [id, setId] = useState<number>()
     const [name, setName] = useState('');
     const [species, setSpecies] = useState('');
     const [breed, setBreed] = useState('');
@@ -32,7 +48,8 @@ function AdminDashboard() {
     const [vaccinated, setVaccinated] = useState('');
     const [spay_neuter, setSpayNeuter] = useState('');
     const [size, setSize] = useState('');
-    const [image_url, setImageURL] = useState('');
+    const [images, setImages] = useState<image[]>([]); //empty array of images from supabase
+    const [imgFiles, setImgFiles] = useState<File[]>([]) //empty list of files for when images need to be uploaded.
     const [image_alt, setImageAlt] = useState('');
 
     // ? Creation states for user form inputs
@@ -54,7 +71,7 @@ function AdminDashboard() {
         setVaccinated('');
         setSpayNeuter('');
         setSize('');
-        setImageURL('');
+        setImages([]);
         setImageAlt('');
         
         setEditingAnimal(null);
@@ -67,6 +84,7 @@ function AdminDashboard() {
 
     const handleAnimalOpenEdit = (animal: Animal) => {
         setEditingAnimal(animal);
+        setId(animal.animal_id)
         setName(animal.Name);
         setSpecies(animal.species);
         setBreed(animal.breed);
@@ -78,8 +96,7 @@ function AdminDashboard() {
         setVaccinated(String(animal.vaccinated));
         setSpayNeuter(String(animal.spay_neuter));
         setSize(animal.size);
-        setImageURL(animal.image_url);
-        setImageAlt(animal.image_alt);
+        setImages(animal.images);
         setIsAnimalModalOpen(true);
     }
 
@@ -88,6 +105,7 @@ function AdminDashboard() {
         setIsAnimalModalOpen(false);
     }
 
+    //!!!!!! NEEDS REWRITE FOR SUBMSSION TO SUPABASE
     const handleAnimalSubmit = (e: React.SubmitEvent) => {
         e.preventDefault();
 
@@ -109,8 +127,8 @@ function AdminDashboard() {
                 vaccinated: parsedVaccinated,
                 spay_neuter: parsedSpayNeuter,
                 size,
-                image_url,
-                image_alt,
+                images,
+                
             };
 
             const updatedList = AnimalService.update(updatedAnimal);
@@ -132,8 +150,7 @@ function AdminDashboard() {
                 spay_neuter: parsedSpayNeuter,
                 size,
                 adoption_status: 'Available',
-                image_url,
-                image_alt,
+                images, //image_url,
             };
 
             const updatedList = AnimalService.add(newAnimal);
@@ -373,10 +390,15 @@ function AdminDashboard() {
                                 onChange={e => setSize(e.target.value)}
                             />
                             <input
-                                type='text'
-                                placeholder='image url'
-                                value={image_url}
-                                onChange={e => setImageURL(e.target.value)}
+                                type='file'
+                                accept='image/*'
+                                placeholder='image files'
+                                multiple
+                                onChange={(e) => {
+                                    if (e.target.files) {
+                                        setImgFiles(Array.from(e.target.files));
+                                    }
+                                }}
                             />
                             <input
                                 type='text'

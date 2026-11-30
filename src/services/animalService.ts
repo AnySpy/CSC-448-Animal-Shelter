@@ -1,5 +1,5 @@
 import { mockAnimals } from "../data/mockAnimals";
-import { type Animal, type AnimalCard, type image } from "../types/animal";
+import { type Animal, type AnimalCard } from "../types/animal";
 import {supabase} from "../lib/supabase";
 
 // ? This stores the list of animals. This should be hooked up to the DB once it's ready.

@@ -13,7 +13,7 @@ import AdminDashboard from './AdminDashboard'
 import AccountSettings from './AccountSettings'
 import PrivacyPolicy from './PrivacyPolicy'
 
-{/** function to get the display name from the */}
+{/** function to get the display name from the user */}
 function getDisplayName(user: User): string {
 	const metadata = user.user_metadata as
 		| { full_name?:string; name?: string; given_name?: string; }

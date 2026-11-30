@@ -12,14 +12,14 @@ function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
-    async function handleGoogleSignIn() {
+    async function handleOAuthSignIn(provider: 'google' | 'apple') {
         setSubmitting(true)
         setNotice('')
 
         const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`
 
         const { error } = await supabase.auth.signInWithOAuth({
-            provider: 'google',
+            provider,
             options: {
                 redirectTo,
             },
@@ -98,8 +98,8 @@ function Login() {
 
                     <div className="login-divider"><span>or continue with</span></div>
                     <div className="login-providers">
-                        <button type="button" onClick={handleGoogleSignIn} disabled={submitting}>Google</button>
-                        <button type="button" onClick={() => setNotice('Apple sign-in is not connected yet.')}>Apple</button>
+                        <button type="button" onClick={() => void handleOAuthSignIn('google')} disabled={submitting}>Google</button>
+                        <button type="button" onClick={() => void handleOAuthSignIn('apple')} disabled={submitting}>Apple</button>
                     </div>
 
                     <p className="login-register">

@@ -3,7 +3,16 @@ import { Link, Navigate } from 'react-router-dom'
 import { type User } from '@supabase/supabase-js'
 import { useAuth } from './auth/AuthContext'
 import { supabase } from './lib/supabase'
-import { updateUserData } from './services/adopterService'
+import { updateAccountProfile } from './services/accountProfileService'
+import { saveAdopterInfo } from './services/adopterService'
+import { AnimalService } from './services/animalService'
+import {
+	canDeleteAdoptionApplication,
+	deleteAdoptionApplication,
+	fetchAdoptionApplications,
+	type AdoptionApplication,
+} from './services/adoptionApplicationService'
+import type { Animal } from './types/animal'
 import './AccountSettings.css'
 
 function getAccountName(user: User): string {
@@ -12,6 +21,11 @@ function getAccountName(user: User): string {
 		| undefined
 
 	return metadata?.full_name?.trim() || metadata?.name?.trim() || metadata?.given_name?.trim() || ''
+}
+
+function getNameParts(name: string): { firstName: string; lastName: string } {
+	const [firstName = '', ...lastName] = name.trim().split(/\s+/)
+	return { firstName, lastName: lastName.join(' ') }
 }
 
 function getAvatarUrl(user: User): string | undefined {
@@ -42,38 +56,75 @@ function getProfileDescription(user: User): string {
 		'Keep your adopter information up to date and follow the animals you care about.'
 }
 
-type AdopterInfo = Record<string, unknown>
+type ProfileRow = Record<string, unknown>
 
-function getAdopterString(info: AdopterInfo, key: string): string {
+interface AdoptionApplicationCard {
+	application: AdoptionApplication
+	animal: Animal | null
+	animalError: string
+}
+
+function getProfileString(info: ProfileRow, key: string): string {
 	const value = info[key]
 	return typeof value === 'string' ? value : ''
 }
 
+function getDisplayValue(value: string, isLoading: boolean): string {
+	if (isLoading) return 'Loading...'
+	return value.trim() || 'Not provided'
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+	if (error instanceof Error) return error.message
+	if (
+		typeof error === 'object' &&
+		error !== null &&
+		'message' in error &&
+		typeof error.message === 'string'
+	) {
+		return error.message
+	}
+	return fallback
+}
+
 function AccountSettings() {
-	const { user, loading } = useAuth()
-	const [name, setName] = useState(user ? getAccountName(user) : '')
-	const [email, setEmail] = useState(user?.email ?? '')
+	const { user, userId, loading } = useAuth()
+
+	if (loading) {
+		return <section className="account-settings-page"><p>Loading account...</p></section>
+	}
+
+	if (!user || !userId) {
+		return <Navigate to="/login" replace />
+	}
+
+	return <AccountSettingsContent key={userId} user={user} userId={userId} />
+}
+
+function AccountSettingsContent({ user, userId }: { user: User; userId: string }) {
+	const initialName = getNameParts(getAccountName(user))
+	const [firstName, setFirstName] = useState(initialName.firstName)
+	const [lastName, setLastName] = useState(initialName.lastName)
+	const [dateOfBirth, setDateOfBirth] = useState('')
+	const [email, setEmail] = useState(user.email ?? '')
 	const [currentAddress, setCurrentAddress] = useState('')
 	const [petExperience, setPetExperience] = useState('')
+	const [preferredSpecies, setPreferredSpecies] = useState('')
+	const [preferredBreed, setPreferredBreed] = useState('')
 	const [notice, setNotice] = useState('')
 	const [submitting, setSubmitting] = useState(false)
 	const [isEditing, setIsEditing] = useState(false)
 	const [activeTab, setActiveTab] = useState<'saved' | 'activity'>('saved')
-	const [adopterInfo, setAdopterInfo] = useState<AdopterInfo | null>(null)
-	const [adopterInfoLoading, setAdopterInfoLoading] = useState(false)
+	const [adopterInfo, setAdopterInfo] = useState<ProfileRow | null>(null)
+	const [adopterInfoLoading, setAdopterInfoLoading] = useState(true)
 	const [adopterInfoError, setAdopterInfoError] = useState('')
+	const [applications, setApplications] = useState<AdoptionApplicationCard[]>([])
+	const [applicationsLoading, setApplicationsLoading] = useState(false)
+	const [applicationsError, setApplicationsError] = useState('')
+	const [applicationActionError, setApplicationActionError] = useState('')
+	const [deletingAnimalId, setDeletingAnimalId] = useState<number | null>(null)
 
 	useEffect(() => {
-		if (!user) return
-		setName(getAccountName(user))
-		setEmail(user.email ?? '')
-	}, [user])
-
-	{/** the fetchAdopterInfo funtion is set within this to ensure we are not using old data */}
-	useEffect(() => {
-		if (loading || !user) return
-
-		const userId = user.id
 		const fallbackName = getAccountName(user)
 		const fallbackEmail = user.email ?? ''
 		let active = true
@@ -81,34 +132,52 @@ function AccountSettings() {
 		async function fetchAdopterInfo() {
 			setAdopterInfoLoading(true)
 			setAdopterInfoError('')
+			setAdopterInfo(null)
+			setDateOfBirth('')
+			setCurrentAddress('')
+			setPetExperience('')
+			setPreferredSpecies('')
+			setPreferredBreed('')
 
 			try {
+				const { data: accountData, error: accountError } = await supabase
+					.from('account')
+					.select('first_name,last_name,date_of_birth')
+					.eq('account_id', userId)
+					.maybeSingle()
+
+				if (accountError) throw accountError
+
+				if (active && accountData) {
+					const account = accountData as ProfileRow
+					setFirstName(getProfileString(account, 'first_name') || getNameParts(fallbackName).firstName)
+					setLastName(getProfileString(account, 'last_name') || getNameParts(fallbackName).lastName)
+					setDateOfBirth(getProfileString(account, 'date_of_birth').slice(0, 10))
+				}
+
 				const { data, error } = await supabase
 					.from('adopter_info')
-					.select('*')
+					.select('prefered_species,prefered_breed,current_address,pet_experience')
 					.eq('adopter_id', userId)
 					.maybeSingle()
 
 				if (error) throw error
 				if (active) {
-					const info = data as AdopterInfo | null
+					const info = data as ProfileRow | null
 					setAdopterInfo(info)
 					if (info) {
-						const profileName = [
-							getAdopterString(info, 'first_name'),
-							getAdopterString(info, 'last_name'),
-						].filter(Boolean).join(' ')
-						setName(profileName || fallbackName)
-						setEmail(getAdopterString(info, 'email') || fallbackEmail)
-						setCurrentAddress(getAdopterString(info, 'current_address'))
-						setPetExperience(getAdopterString(info, 'pet_experience'))
+						setEmail(fallbackEmail)
+						setCurrentAddress(getProfileString(info, 'current_address'))
+						setPetExperience(getProfileString(info, 'pet_experience'))
+						setPreferredSpecies(getProfileString(info, 'prefered_species'))
+						setPreferredBreed(getProfileString(info, 'prefered_breed'))
 					}
 				}
 			} catch (error) {
 				if (!active) return
 				setAdopterInfo(null)
 				setAdopterInfoError(
-					error instanceof Error ? error.message : 'Unable to load adopter information.',
+					error instanceof Error ? error.message : 'Unable to load profile information.',
 				)
 			} finally {
 				if (active) setAdopterInfoLoading(false)
@@ -120,41 +189,98 @@ function AccountSettings() {
 		return () => {
 			active = false
 		}
-	}, [loading, user])
+	}, [user, userId])
+
+	useEffect(() => {
+		if (activeTab !== 'activity') return
+
+		let active = true
+
+		async function loadApplications() {
+			setApplicationsLoading(true)
+			setApplicationsError('')
+			setApplicationActionError('')
+
+			try {
+				const records = await fetchAdoptionApplications(userId)
+				const cards = await Promise.all(records.map(async (application) => {
+					try {
+						const animal = await AnimalService.getById(application.animal_id)
+						return { application, animal, animalError: '' }
+					} catch (error) {
+						return {
+							application,
+							animal: null,
+							animalError: getErrorMessage(error, 'Unable to load animal details.'),
+						}
+					}
+				}))
+
+				if (active) setApplications(cards)
+			} catch (error) {
+				if (!active) return
+				setApplications([])
+				setApplicationsError(getErrorMessage(error, 'Unable to load adoption applications.'))
+			} finally {
+				if (active) setApplicationsLoading(false)
+			}
+		}
+
+		void loadApplications()
+
+		return () => {
+			active = false
+		}
+	}, [activeTab, userId])
 
 	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault()
-		if (!user) return
+		if (!user || !userId) return
 
 		setSubmitting(true)
 		setNotice('')
 
-		const nameParts = name.trim().split(/\s+/)
-		const firstName = nameParts.shift() ?? ''
-		const lastName = nameParts.join(' ')
+		const updatedFirstName = firstName.trim()
+		const updatedLastName = lastName.trim()
 		const updatedEmail = email.trim()
+		const updatedName = `${updatedFirstName} ${updatedLastName}`.trim()
 
 		try {
-			await updateUserData(user.id, {
-				first_name: firstName,
-				last_name: lastName,
-				email: updatedEmail,
+			await updateAccountProfile(userId, {
+				first_name: updatedFirstName,
+				last_name: updatedLastName,
+				date_of_birth: dateOfBirth || null,
+			})
+		} catch (error) {
+			setNotice(getErrorMessage(error, 'Unable to save account information.'))
+			setSubmitting(false)
+			return
+		}
+
+		setFirstName(updatedFirstName)
+		setLastName(updatedLastName)
+
+		try {
+			await saveAdopterInfo(userId, {
+				prefered_species: preferredSpecies.trim(),
+				prefered_breed: preferredBreed.trim(),
 				current_address: currentAddress.trim(),
 				pet_experience: petExperience.trim(),
 			})
 		} catch (error) {
 			setNotice(
-				error instanceof Error ? error.message : 'Unable to save adopter information.',
+				`Account details were saved, but adopter information could not be saved: ${
+					getErrorMessage(error, 'Unknown error.')
+				}`,
 			)
 			setSubmitting(false)
 			return
 		}
 
 		setAdopterInfo({
-			adopter_id: user.id,
-			first_name: firstName,
-			last_name: lastName,
-			email: updatedEmail,
+			adopter_id: userId,
+			prefered_species: preferredSpecies.trim(),
+			prefered_breed: preferredBreed.trim(),
 			current_address: currentAddress.trim(),
 			pet_experience: petExperience.trim(),
 		})
@@ -163,23 +289,23 @@ function AccountSettings() {
 
 		try {
 			const { error } = await supabase.auth.updateUser({
-				data: { full_name: name.trim() },
+				data: { full_name: updatedName },
 				...(emailChanged ? { email: updatedEmail } : {}),
 			})
 
 			if (error) {
-				setNotice(`Adopter information was saved, but the sign-in account update failed: ${error.message}`)
+				setNotice(`Profile details were saved, but the sign-in account update failed: ${error.message}`)
 				return
 			}
 
 			setNotice(
 				emailChanged
-					? 'Your adopter information was saved. Check your email to confirm the new address.'
-					: 'Your adopter information was saved.',
+					? 'Your profile was saved. Check your email to confirm the new address.'
+					: 'Your profile was saved.',
 			)
 		} catch (error) {
 			setNotice(
-				`Adopter information was saved, but the sign-in account update failed: ${
+				`Profile details were saved, but the sign-in account update failed: ${
 					error instanceof Error ? error.message : 'Unknown error.'
 				}`,
 			)
@@ -188,12 +314,25 @@ function AccountSettings() {
 		}
 	}
 
-	if (loading) {
-		return <section className="account-settings-page"><p>Loading account...</p></section>
-	}
+	async function handleDeleteApplication(application: AdoptionApplication) {
+		setDeletingAnimalId(application.animal_id)
+		setApplicationActionError('')
 
-	if (!user) {
-		return <Navigate to="/login" replace />
+		try {
+			await deleteAdoptionApplication(userId, application.animal_id, application.status)
+			setApplications((current) =>
+				current.filter(({ application: currentApplication }) =>
+					currentApplication.animal_id !== application.animal_id ||
+					currentApplication.status !== application.status,
+				),
+			)
+		} catch (error) {
+			setApplicationActionError(
+				getErrorMessage(error, 'Unable to delete the adoption application.'),
+			)
+		} finally {
+			setDeletingAnimalId(null)
+		}
 	}
 
 	return (
@@ -212,7 +351,10 @@ function AccountSettings() {
 						</div>
 						<div className="account-profile-heading">
 							<h1 id="account-settings-title">
-								{getAccountName(user) || user.email || 'Harbor House adopter'}
+								{[firstName, lastName].filter(Boolean).join(' ') ||
+									getAccountName(user) ||
+									user.email ||
+									'Harbor House adopter'}
 							</h1>
 							<p className="account-profile-joined">
 								<svg viewBox="0 0 16 16" aria-hidden="true">
@@ -237,19 +379,80 @@ function AccountSettings() {
 
 				<p className="account-profile-description">{getProfileDescription(user)}</p>
 
+				{!isEditing && (
+					<section className="account-profile-details" aria-labelledby="account-profile-details-title">
+						<h2 id="account-profile-details-title">Profile information</h2>
+						<dl>
+							<div>
+								<dt>First name</dt>
+								<dd>{getDisplayValue(firstName, adopterInfoLoading)}</dd>
+							</div>
+							<div>
+								<dt>Last name</dt>
+								<dd>{getDisplayValue(lastName, adopterInfoLoading)}</dd>
+							</div>
+							<div>
+								<dt>Email address</dt>
+								<dd>{getDisplayValue(email, adopterInfoLoading)}</dd>
+							</div>
+							<div>
+								<dt>Date of birth</dt>
+								<dd>{getDisplayValue(dateOfBirth, adopterInfoLoading)}</dd>
+							</div>
+							<div>
+								<dt>Preferred species</dt>
+								<dd>{getDisplayValue(preferredSpecies, adopterInfoLoading)}</dd>
+							</div>
+							<div>
+								<dt>Preferred breed</dt>
+								<dd>{getDisplayValue(preferredBreed, adopterInfoLoading)}</dd>
+							</div>
+							<div className="account-profile-detail--wide">
+								<dt>Current address</dt>
+								<dd>{getDisplayValue(currentAddress, adopterInfoLoading)}</dd>
+							</div>
+							<div className="account-profile-detail--wide">
+								<dt>Pet experience</dt>
+								<dd>{getDisplayValue(petExperience, adopterInfoLoading)}</dd>
+							</div>
+						</dl>
+					</section>
+				)}
+
 				{isEditing && (
 					<div className="account-settings-editor">
 						<h2>Profile & account settings</h2>
 						<form className="account-settings-form" onSubmit={handleSubmit}>
 							<div className="account-settings-field">
-								<label htmlFor="account-name">Full name</label>
+								<label htmlFor="account-first-name">First name</label>
 								<input
-									id="account-name"
-									name="name"
-									autoComplete="name"
+									id="account-first-name"
+									name="first_name"
+									autoComplete="given-name"
 									required
-									value={name}
-									onChange={(event) => setName(event.target.value)}
+									value={firstName}
+									onChange={(event) => setFirstName(event.target.value)}
+								/>
+							</div>
+							<div className="account-settings-field">
+								<label htmlFor="account-last-name">Last name</label>
+								<input
+									id="account-last-name"
+									name="last_name"
+									autoComplete="family-name"
+									required
+									value={lastName}
+									onChange={(event) => setLastName(event.target.value)}
+								/>
+							</div>
+							<div className="account-settings-field">
+								<label htmlFor="account-date-of-birth">Date of birth</label>
+								<input
+									id="account-date-of-birth"
+									name="date_of_birth"
+									type="date"
+									value={dateOfBirth}
+									onChange={(event) => setDateOfBirth(event.target.value)}
 								/>
 							</div>
 							<div className="account-settings-field">
@@ -262,6 +465,24 @@ function AccountSettings() {
 									required
 									value={email}
 									onChange={(event) => setEmail(event.target.value)}
+								/>
+							</div>
+							<div className="account-settings-field">
+								<label htmlFor="account-preferred-species">Preferred species</label>
+								<input
+									id="account-preferred-species"
+									name="prefered_species"
+									value={preferredSpecies}
+									onChange={(event) => setPreferredSpecies(event.target.value)}
+								/>
+							</div>
+							<div className="account-settings-field">
+								<label htmlFor="account-preferred-breed">Preferred breed</label>
+								<input
+									id="account-preferred-breed"
+									name="prefered_breed"
+									value={preferredBreed}
+									onChange={(event) => setPreferredBreed(event.target.value)}
 								/>
 							</div>
 							<div className="account-settings-field">
@@ -327,39 +548,99 @@ function AccountSettings() {
 					</svg>
 					<span>
 						{adopterInfoError
-							? `Unable to load adopter information: ${adopterInfoError}`
+							? `Unable to load profile information: ${adopterInfoError}`
 							: adopterInfoLoading
-								? 'Loading your adopter information...'
+								? 'Loading your profile information...'
 								: adopterInfo
 									? 'Your adopter information is connected to this account.'
 									: 'Your adopter information will appear here when it is available.'}
 					</span>
 				</div>
 
-				<div className="account-settings-empty-state">
-					{activeTab === 'saved' ? (
-						<>
-							<div className="account-settings-empty-icon" aria-hidden="true">
-								<svg viewBox="0 0 24 24">
-									<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.75L6 21V4.5Z" />
-								</svg>
+				{activeTab === 'saved' ? (
+					<div className="account-settings-empty-state">
+						<div className="account-settings-empty-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24">
+								<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.75L6 21V4.5Z" />
+							</svg>
+						</div>
+						<h2>No saved animals yet</h2>
+						<p>Animals you save will be easy to find here.</p>
+						<Link to="/#adopt-title">Browse available animals</Link>
+					</div>
+				) : (
+					<section className="account-applications" aria-label="Adoption applications">
+						{applicationsLoading && (
+							<p className="account-applications-message" role="status">
+								Loading your adoption applications...
+							</p>
+						)}
+						{applicationsError && (
+							<p className="account-applications-message has-error" role="alert">
+								{applicationsError}
+							</p>
+						)}
+						{applicationActionError && (
+							<p className="account-applications-message has-error" role="alert">
+								{applicationActionError}
+							</p>
+						)}
+						{!applicationsLoading && !applicationsError && applications.length === 0 && (
+							<div className="account-settings-empty-state">
+								<div className="account-settings-empty-icon" aria-hidden="true">
+									<svg viewBox="0 0 24 24">
+										<path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm3 8h3m-3 4h8" />
+									</svg>
+								</div>
+								<h2>No adoption applications yet</h2>
+								<p>Your applications and updates will appear here.</p>
 							</div>
-							<h2>No saved animals yet</h2>
-							<p>Animals you save will be easy to find here.</p>
-							<Link to="/#adopt-title">Browse available animals</Link>
-						</>
-					) : (
-						<>
-							<div className="account-settings-empty-icon" aria-hidden="true">
-								<svg viewBox="0 0 24 24">
-									<path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm3 8h3m-3 4h8" />
-								</svg>
-							</div>
-							<h2>No adoption activity yet</h2>
-							<p>Your adoption applications and updates will appear here.</p>
-						</>
-					)}
-				</div>
+						)}
+						<div className="account-application-list">
+							{applications.map(({ application, animal, animalError }, index) => {
+								const canDelete = canDeleteAdoptionApplication(application.status)
+								const isDeleting = deletingAnimalId === application.animal_id
+
+								return (
+									<article
+										className="account-application-card"
+										key={`${application.animal_id}-${application.status}-${index}`}
+									>
+										<Link
+											className="account-application-card-link"
+											to={`/animals/${application.animal_id}`}
+										>
+											<div className="account-application-card-main">
+												<span className="account-application-status">
+													{application.status || 'Status unavailable'}
+												</span>
+												<h2>{animal?.Name ?? `Animal #${application.animal_id}`}</h2>
+												{animal ? (
+													<p>{[animal.species, animal.breed].filter(Boolean).join(' · ')}</p>
+												) : animalError ? (
+													<p className="account-application-animal-error">{animalError}</p>
+												) : null}
+											</div>
+											<span className="account-application-view-link">
+												View animal <span aria-hidden="true">→</span>
+											</span>
+										</Link>
+										{canDelete && (
+											<button
+												className="account-application-delete"
+												type="button"
+												disabled={isDeleting || deletingAnimalId !== null}
+												onClick={() => void handleDeleteApplication(application)}
+											>
+												{isDeleting ? 'Deleting...' : 'Delete application'}
+											</button>
+										)}
+									</article>
+								)
+							})}
+						</div>
+					</section>
+				)}
 			</div>
 		</section>
 	)

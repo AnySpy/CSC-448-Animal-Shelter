@@ -1,14 +1,13 @@
 import { supabase } from '../lib/supabase'
 
 export interface AdopterInfoUpdate {
-	first_name: string
-	last_name: string
-	email: string
+	prefered_species: string
+	prefered_breed: string
 	current_address: string
 	pet_experience: string
 }
 
-export async function updateUserData(
+export async function saveAdopterInfo(
 	adopterId: string,
 	updatedData: AdopterInfoUpdate,
 ): Promise<void> {
@@ -19,5 +18,5 @@ export async function updateUserData(
 			{ onConflict: 'adopter_id' },
 		)
 
-	if (error) throw error
+	if (error) throw new Error(`Unable to save adopter_info: ${error.message}`)
 }

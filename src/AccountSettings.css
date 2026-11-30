@@ -111,6 +111,51 @@
     line-height: 1.55;
 }
 
+.account-profile-details {
+    margin: 20px 0 28px;
+    padding: 22px;
+    border: 1px solid #d8dee4;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.account-profile-details h2 {
+    margin-bottom: 16px;
+    color: var(--color-primary);
+    font-size: 1.1rem;
+}
+
+.account-profile-details dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    margin: 0;
+}
+
+.account-profile-details dl > div {
+    min-width: 0;
+}
+
+.account-profile-details dt {
+    margin-bottom: 4px;
+    color: #656d76;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.account-profile-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.account-profile-details .account-profile-detail--wide {
+    grid-column: 1 / -1;
+}
+
 .account-settings-editor {
     margin: 20px 0 28px;
     padding: 22px;
@@ -287,6 +332,117 @@
     color: var(--color-accent);
 }
 
+.account-applications {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.account-applications-message {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 5px;
+    background: #f5f2ec;
+    color: #57606a;
+    font-size: 0.875rem;
+}
+
+.account-applications-message.has-error,
+.account-application-animal-error {
+    color: var(--color-accent);
+}
+
+.account-application-list {
+    display: grid;
+    gap: 12px;
+}
+
+.account-application-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    border: 1px solid #d8dee4;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.account-application-card-link {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.account-application-card-link:focus-visible,
+.account-application-delete:focus-visible {
+    outline: 3px solid rgb(185 79 60 / 25%);
+    outline-offset: 3px;
+}
+
+.account-application-card-main {
+    min-width: 0;
+}
+
+.account-application-status {
+    display: inline-flex;
+    margin-bottom: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #f5f2ec;
+    color: var(--color-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.account-application-card-main h2 {
+    overflow-wrap: anywhere;
+    color: var(--color-primary);
+    font-size: 1rem;
+}
+
+.account-application-card-main p {
+    margin-top: 4px;
+    color: #656d76;
+    font-size: 0.85rem;
+}
+
+.account-application-view-link {
+    flex: 0 0 auto;
+    color: var(--color-accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.account-application-delete {
+    flex: 0 0 auto;
+    padding: 8px 11px;
+    border: 1px solid #d0d7de;
+    border-radius: 5px;
+    background: #fff;
+    color: #8d3026;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.account-application-delete:hover:not(:disabled) {
+    border-color: #b94f3c;
+    background: #fbefec;
+}
+
+.account-application-delete:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
 .account-settings-empty-state {
     display: flex;
     min-height: 220px;
@@ -392,6 +548,15 @@
         padding: 16px;
     }
 
+    .account-profile-details {
+        padding: 16px;
+    }
+
+    .account-profile-details dl {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
     .account-settings-form {
         grid-template-columns: 1fr;
         gap: 8px;
@@ -406,5 +571,20 @@
         flex: 1;
         padding: 10px 6px;
         font-size: 0.85rem;
+    }
+
+    .account-application-card {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .account-application-card-link {
+        align-items: flex-start;
+    }
+
+    .account-application-delete {
+        align-self: flex-start;
     }
 }

@@ -23,8 +23,17 @@ function getAccountName(user: User): string {
 
 // get the first and last name from the full name
 function getNameParts(name: string): { firstName: string; lastName: string } {
-	const [firstName = '', ...lastName] = name.trim().split(/\s+/)
-	return { firstName, lastName: lastName.join(' ') }
+	// get rid of any white space
+	const trimmedName = name.trim()
+	// split the names from the middle of the string
+    const words = trimmedName.split(/\s+/)
+
+    const firstName = words[0] ?? ''
+	// slice from '1' to the end of the string array
+    const lastNameWords = words.slice(1)
+    const lastName = lastNameWords.join(' ')
+
+    return { firstName, lastName }
 }
 // get avatar url if google is used or make a bubble with the first letters from first last name
 function getAvatarUrl(user: User): string | undefined {
@@ -333,16 +342,24 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	}, [activeTab, userId])
 
 	useEffect(() => {
+		// if not on volunteer-status tab or user doesn't have permission to view vonlunteer status 
 		if (activeTab !== 'volunteer-status' || !canViewVolunteerStatus) return
 
+		// set this to the active tab
 		let active = true
+		// load the volunteer application information
 		setVolunteerApplicationLoading(true)
 		setVolunteerApplicationError('')
 		setVolunteerApplication(null)
 
+		/**
+		 * @summary this function tries to find the volunteer application data on activeTab, canViewVolunteerStatus, or userId change
+		 */
 		async function loadVolunteerApplication() {
 			try {
+				// grab the volunteer data from the db
 				const application = await fetchVolunteerApplication(userId)
+				// if the function is active update the volunteer application card
 				if (active) setVolunteerApplication(application)
 			} catch (error) {
 				if (active) {
@@ -354,26 +371,34 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 				if (active) setVolunteerApplicationLoading(false)
 			}
 		}
-
+		// need this for async functions in a useEffect
 		void loadVolunteerApplication()
-
+		// at the end of the useEffect update the active var to false
 		return () => {
 			active = false
 		}
 	}, [activeTab, canViewVolunteerStatus, userId])
 
+	/**
+	 * @summary handles sending requests to the supabase from all forms
+	 * @param event submit event from a form
+	 * 
+	 */
 	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+		// stop defualt action for forms
 		event.preventDefault()
+		// if no user is logged in do nothing with the form data
 		if (!user || !userId) return
-
+		// update the useState to show that the form submission is running
 		setSubmitting(true)
 		setNotice('')
-
+		//local vars to handle account info
 		const updatedFirstName = firstName.trim()
 		const updatedLastName = lastName.trim()
 		const updatedEmail = email.trim()
 		const updatedName = `${updatedFirstName} ${updatedLastName}`.trim()
 
+		// try to update account data if an error occurs then set the notice to the error
 		try {
 			await updateAccountProfile(userId, {
 				first_name: updatedFirstName,
@@ -389,6 +414,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		setFirstName(updatedFirstName)
 		setLastName(updatedLastName)
 
+		// try to save the adopter info to the supabase db
 		try {
 			await saveAdopterInfo(userId, {
 				prefered_species: preferredSpecies.trim(),
@@ -397,15 +423,12 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 				pet_experience: petExperience.trim(),
 			})
 		} catch (error) {
-			setNotice(
-				`Account details were saved, but adopter information could not be saved: ${
-					getErrorMessage(error, 'Unknown error.')
-				}`,
-			)
+			// this knows that the account details were saved becuase if it wasn't the function would've returned already
+			setNotice(`Account details were saved, but adopter information could not be saved: ${getErrorMessage(error, 'Unknown error.')}`,)
 			setSubmitting(false)
 			return
 		}
-
+		
 		setAdopterInfo({
 			adopter_id: userId,
 			prefered_species: preferredSpecies.trim(),
@@ -416,7 +439,9 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 
 		const emailChanged = updatedEmail.toLowerCase() !== (user.email ?? '').toLowerCase()
 
+		// update user info with name and email changes
 		try {
+			// ... gets rid of the braces and makes it act like an argument
 			const { error } = await supabase.auth.updateUser({
 				data: { full_name: updatedName },
 				...(emailChanged ? { email: updatedEmail } : {}),
@@ -427,14 +452,9 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 				return
 			}
 
-			setNotice(
-				emailChanged
-					? 'Your profile was saved. Check your email to confirm the new address.'
-					: 'Your profile was saved.',
-			)
+			setNotice(emailChanged ? 'Your profile was saved. Check your email to confirm the new address.' : 'Your profile was saved.',)
 		} catch (error) {
-			setNotice(
-				`Profile details were saved, but the sign-in account update failed: ${
+			setNotice(`Profile details were saved, but the sign-in account update failed: ${
 					error instanceof Error ? error.message : 'Unknown error.'
 				}`,
 			)
@@ -443,10 +463,15 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		}
 	}
 
+	/**
+	 * @summary this function deletes an application from the supabase
+	 * @param application adoption application type
+	 */
 	async function handleDeleteApplication(application: AdoptionApplication) {
 		setDeletingAnimalId(application.animal_id)
 		setApplicationActionError('')
 
+		// delete the adoption application from the supabase 
 		try {
 			await deleteAdoptionApplication(userId, application.animal_id, application.status)
 			setApplications((current) =>

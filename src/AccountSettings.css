@@ -11,6 +11,13 @@
     margin: 0 auto;
 }
 
+.admin-container.account-cms-container {
+    max-width: none;
+    margin: 0;
+    padding: 24px 0 0;
+    background: transparent;
+}
+
 .account-profile-header {
     display: flex;
     align-items: flex-start;

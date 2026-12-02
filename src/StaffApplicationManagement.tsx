@@ -14,6 +14,7 @@ import {
 	type VolunteerApplication,
 } from './services/volunteerApplicationService'
 import { supabase } from './lib/supabase'
+import SearchAndFilter, { filterItemsBySearch, type SearchFilter } from './SearchAndFilter'
 import './StaffApplicationManagement.css'
 
 type ApplicationType = 'adoption' | 'volunteer'
@@ -173,6 +174,8 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState('')
 	const [actionError, setActionError] = useState('')
+	const [applicationSearch, setApplicationSearch] = useState('')
+	const [applicationStatusFilter, setApplicationStatusFilter] = useState('')
 	const [editingId, setEditingId] = useState<string | null>(null)
 	const [isFormOpen, setIsFormOpen] = useState(false)
 	const [submitting, setSubmitting] = useState(false)
@@ -347,6 +350,33 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 
 	const title = type === 'adoption' ? 'Adoption applications' : 'Volunteer applications'
 	const records = type === 'adoption' ? adoptionApplications : volunteerApplications
+	const applicationStatusOptions = [...new Set(records.map((application) => application.status).filter(Boolean))]
+		.sort((left, right) => left.localeCompare(right))
+	const applicationFilters: SearchFilter<AdoptionApplication | VolunteerApplication>[] = [
+		{
+			id: 'status',
+			label: 'Filter applications by status',
+			allLabel: 'All statuses',
+			value: applicationStatusFilter,
+			options: applicationStatusOptions,
+			getValue: (application) => application.status,
+			onChange: setApplicationStatusFilter,
+		},
+	]
+	const filteredRecords = filterItemsBySearch(
+		records,
+		applicationSearch,
+		(application) => {
+			if ('adopter_id' in application) {
+				const adopter = adopterProfiles.get(application.adopter_id)
+				return `${adopter?.firstName ?? ''} ${adopter?.lastName ?? ''} ${
+					animalNames.get(application.animal_id) ?? ''
+				}`
+			}
+			return applicantNames.get(application.applicant_id) ?? ''
+		},
+		applicationFilters,
+	)
 
 	return (
 		<section className="staff-applications" aria-label={title}>
@@ -357,6 +387,15 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 			{loading && <p className="staff-applications-message" role="status">Loading applications...</p>}
 			{error && <p className="staff-applications-message has-error" role="alert">{error}</p>}
 			{actionError && <p className="staff-applications-message has-error" role="alert">{actionError}</p>}
+			{!loading && !error && records.length > 0 && (
+				<SearchAndFilter
+					searchTerm={applicationSearch}
+					searchLabel={type === 'adoption' ? 'Search adopters or animals by name' : 'Search volunteers by name'}
+					searchPlaceholder={type === 'adoption' ? 'Search adopter or animal names' : 'Search volunteer names'}
+					onSearchChange={setApplicationSearch}
+					filters={applicationFilters}
+				/>
+			)}
 
 			{isFormOpen && (
 				<form className="staff-application-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -439,8 +478,11 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 			{!loading && !error && records.length === 0 && (
 				<p className="staff-applications-message">No {type} applications found.</p>
 			)}
+			{!loading && !error && records.length > 0 && filteredRecords.length === 0 && (
+				<p className="staff-applications-message">No applications match your search and filters.</p>
+			)}
 			<div className="staff-application-list">
-				{records.map((application) => {
+				{filteredRecords.map((application) => {
 					const isAdoptionApplication = 'adopter_id' in application
 					const id = isAdoptionApplication
 						? `${application.adopter_id}:${application.animal_id}`
@@ -452,11 +494,13 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 
 					return (
 						<article className="staff-application-row" key={id}>
-							<div>
-								<strong>{application.status || 'Status unavailable'}</strong>
+							<div className="staff-application-main">
+								<span className="staff-application-status">
+									{application.status || 'Status unavailable'}
+								</span>
 								{isAdoptionApplication ? (
 									<div>
-										<p>Adopter: {adopterName || 'Name not provided'}</p>
+										<h3>{adopterName || 'Name not provided'}</h3>
 										<p>Date of birth: {formatDateOfBirth(adopter?.dateOfBirth ?? '')}</p>
 										<p>Animal: {animalNames.get(application.animal_id) || 'Name unavailable'}</p>
 										<p>Preferred species: {adopter?.preferredSpecies || 'Not provided'}</p>
@@ -465,11 +509,11 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 										<p>Pet experience: {adopter?.petExperience || 'Not provided'}</p>
 									</div>
 								) : (
-									<p>
-										Applicant: {applicantNames.get(application.applicant_id) || 'Name not provided'}
-										{' · '}Submitted {new Date(application.submitted).toLocaleString()}
-										{' · '}Decision {application.decision_date ?? 'pending'}
-									</p>
+									<>
+										<h3>{applicantNames.get(application.applicant_id) || 'Name not provided'}</h3>
+										<p>Submitted {new Date(application.submitted).toLocaleString()}</p>
+										<p>Decision date: {application.decision_date ?? 'Pending'}</p>
+									</>
 								)}
 							</div>
 							<div className="staff-application-actions">

@@ -77,6 +77,15 @@
     font-weight: 600;
 }
 
+.animal-cms-card-image {
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #f5f2ec;
+}
+
 .admin-row > div {
     display: flex;
     align-items: center;
@@ -262,6 +271,13 @@
     border: 1px solid #e0e4df;
     border-top: none;
     background-color: #fff;
+}
+
+.admin-list-empty {
+    margin: 0;
+    padding: 18px 22px;
+    color: #656d76;
+    font-size: 0.9rem;
 }
 
 @media (max-width: 600px) {

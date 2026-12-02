@@ -5,6 +5,14 @@ import {supabase} from "../lib/supabase";
 
 let sp = supabase
 
+function getAnimalImageUrl(path: string | null | undefined): string | null {
+    if (!path) return null;
+
+    return supabase.storage
+        .from('animal_images')
+        .getPublicUrl(path).data.publicUrl;
+}
+
 export const AnimalService = {
     async getAllCards(): Promise<AnimalCard[]> {
         const {data, error} = await sp
@@ -15,11 +23,7 @@ export const AnimalService = {
 
         const animalsWithImages = data.map(animal => ({
             ...animal,
-            primary_image: animal.primary_image
-            ? supabase.storage
-                .from('animal_images')
-                .getPublicUrl(animal.primary_image).data.publicUrl
-            : null
+            primary_image: getAnimalImageUrl(animal.primary_image)
         }));
 
         return animalsWithImages
@@ -32,15 +36,18 @@ export const AnimalService = {
         
         if(error) throw error;
 
-       const animalsWithImages = data.map(animal => ({
-            ...animal,
-            Name: animal.name,
-            primary_image: animal.primary_image
-            ? supabase.storage
-                .from('animal_images')
-                .getPublicUrl(animal.primary_image).data.publicUrl
-            : null
-        }));
+       const animalsWithImages = data.map(animal => {
+            const primaryImagePath =
+                animal.images?.find((image) => image.primary)?.path ??
+                animal.images?.[0]?.path ??
+                animal.primary_image;
+
+            return {
+                ...animal,
+                Name: animal.name,
+                primary_image: getAnimalImageUrl(primaryImagePath)
+            };
+        });
 
         return animalsWithImages
     },
@@ -60,9 +67,7 @@ export const AnimalService = {
             ...animal,
             images: animal.images.map(image => ({
                 ...image,
-                path: supabase.storage
-                .from('animal_images')
-                .getPublicUrl(image.path).data.publicUrl
+                path: getAnimalImageUrl(image.path) ?? image.path
             }))
         };
         console.log('animal images: ', animalWithImages.images)

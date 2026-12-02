@@ -4,15 +4,22 @@ import { AnimalService } from './services/animalService';
 // import { mockAnimals } from './data/mockAnimals';
 import type { Account } from './types/account';
 import { AccountService } from './services/accountService';
+import SearchAndFilter, { filterItemsBySearch, type SearchFilter } from './SearchAndFilter';
 
 import './AdminDashboard.css';
 
 // ? Placeholder admin dashboard to test the CMS. Feel free to change as necessary!
 
-function AdminDashboard() {
+type AdminDashboardProps = {
+    section?: 'all' | 'animals' | 'users';
+};
+
+function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
     const [animals, setAnimals] = useState<Animal[]>([]);
     useEffect(() => 
     {
+        if (section === 'users') return;
+
         async function loadAnimals() {
             try{
                 const results = await AnimalService.getAllAnimals();
@@ -23,19 +30,24 @@ function AdminDashboard() {
         }
     
         loadAnimals();
-    }, [])
+    }, [section])
 
     // ? Local state so the form updates automatically when an update is sent.
     // ! This is just removed so the build compiles. When we're ready to use it again, it's good to be uncommented :)
     // const [animals, setAnimals] = useState<Animal[]>([...mockAnimals]);
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
-    const [isAnimalsOpen, setIsAnimalsOpen] = useState(false);
+    const [isAnimalsOpen, setIsAnimalsOpen] = useState(section === 'animals');
+    const [animalSearch, setAnimalSearch] = useState('');
+    const [animalSpeciesFilter, setAnimalSpeciesFilter] = useState('');
+    const [animalStatusFilter, setAnimalStatusFilter] = useState('');
 
     const [users, setUsers] = useState<Account[]>(AccountService.getAll());
     const [isUserModalOpen, setIsUserModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<Account | null>(null);
-    const [isUsersOpen, setIsUsersOpen] = useState(false);
+    const [isUsersOpen, setIsUsersOpen] = useState(section === 'users');
+    const [userSearch, setUserSearch] = useState('');
+    const [userRoleFilter, setUserRoleFilter] = useState('');
 
     // ? Creation states for animal form inputs
     // ! I removed "id" so it compiles. Once we get around to using the id portion, we can add it back
@@ -235,10 +247,56 @@ function AdminDashboard() {
         handleUserCloseModal();
     };
 
+    const animalSpeciesOptions = [...new Set(animals.map((animal) => animal.species).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right));
+    const animalStatusOptions = [...new Set(animals.map((animal) => animal.adoption_status).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right));
+    const userRoleOptions = [...new Set(users.map((user) => user.role).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right));
+    const animalFilters: SearchFilter<Animal>[] = [
+        {
+            id: 'species',
+            label: 'Filter animals by species',
+            allLabel: 'All species',
+            value: animalSpeciesFilter,
+            options: animalSpeciesOptions,
+            getValue: (animal) => animal.species,
+            onChange: setAnimalSpeciesFilter,
+        },
+        {
+            id: 'adoption-status',
+            label: 'Filter animals by adoption status',
+            allLabel: 'All adoption statuses',
+            value: animalStatusFilter,
+            options: animalStatusOptions,
+            getValue: (animal) => animal.adoption_status,
+            onChange: setAnimalStatusFilter,
+        },
+    ];
+    const userFilters: SearchFilter<Account>[] = [
+        {
+            id: 'role',
+            label: 'Filter users by role',
+            allLabel: 'All roles',
+            value: userRoleFilter,
+            options: userRoleOptions,
+            getValue: (user) => user.role,
+            onChange: setUserRoleFilter,
+        },
+    ];
+    const filteredAnimals = filterItemsBySearch(animals, animalSearch, (animal) => animal.Name, animalFilters);
+    const filteredUsers = filterItemsBySearch(
+        users,
+        userSearch,
+        (user) => `${user.first_name} ${user.last_name}`,
+        userFilters,
+    );
+
     return (
-        <div className="admin-container">
-            <h1>Shelter Management CMS</h1>
+        <div className={`admin-container${section === 'all' ? '' : ' account-cms-container'}`}>
+            {section === 'all' && <h1>Shelter Management CMS</h1>}
             
+            {section !== 'users' && <>
             { /* "Table" for managing animals */ }
             <div className='admin-section'>
                 <div className='admin-section-header'>
@@ -248,7 +306,7 @@ function AdminDashboard() {
                         onClick={() => setIsAnimalsOpen(prev => !prev)}
                         aria-expanded={isAnimalsOpen}
                     >
-                        <span>Animals ({animals.length})</span>
+                        <span>Total Animals: {animals.length}</span>
                         <span className='toggle-indicator'>{isAnimalsOpen ? '^' : '>'}</span>
                     </button>
                     <button
@@ -263,32 +321,51 @@ function AdminDashboard() {
             
                 {isAnimalsOpen && (
                     <div className="animal-table">
-                        {animals.map(animal => (
-                            <div key={animal.animal_id} className="admin-row">
-                                <span>{animal.Name} ({animal.species})</span>
-                                <div>
-                                    <button onClick={() => handleAnimalOpenEdit(animal)}>
-                                        Edit
-                                    </button>
-                                    <button onClick={async () => {
-                                    try {
-                                        await AnimalService.delete(animal.animal_id);
-
-                                        const updatedList = await AnimalService.getAllAnimals();
-                                        setAnimals(updatedList);
-                                    } catch (error) {
-                                        console.error('Error deleting animal:', error);
-                                    }
-                                    }}>
-                                    Delete
-                                </button>
+                        <SearchAndFilter
+                            searchTerm={animalSearch}
+                            searchLabel="Search animals by name"
+                            searchPlaceholder="Search animal names"
+                            onSearchChange={setAnimalSearch}
+                            filters={animalFilters}
+                        />
+                        {filteredAnimals.length === 0 ? (
+                            <p className="admin-list-empty">No animals match your search and filters.</p>
+                        ) : (
+                            filteredAnimals.map((animal) => (
+                                <div key={animal.animal_id} className="admin-row">
+                                    {animal.primary_image && (
+                                        <img
+                                            className="animal-cms-card-image"
+                                            src={animal.primary_image}
+                                            alt={`Photo of ${animal.Name}`}
+                                            loading="lazy"
+                                        />
+                                    )}
+                                    <span>{animal.Name} ({animal.species})</span>
+                                    <div>
+                                        <button onClick={() => handleAnimalOpenEdit(animal)}>
+                                            Edit
+                                        </button>
+                                        <button onClick={async () => {
+                                            try {
+                                                await AnimalService.delete(animal.animal_id);
+                                                const updatedList = await AnimalService.getAllAnimals();
+                                                setAnimals(updatedList);
+                                            } catch (error) {
+                                                console.error('Error deleting animal:', error);
+                                            }
+                                        }}>
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 )}
-            
+            </>}
 
+            {section !== 'animals' && <>
             { /* "Table" for managing users */ }
             <div className="admin-section">
                 <div className="admin-section-header">
@@ -298,7 +375,7 @@ function AdminDashboard() {
                         onClick={() => setIsUsersOpen(prev => !prev)}
                         aria-expanded={isUsersOpen}
                     >
-                        <span>Users ({users.length})</span>
+                        <span>Total Users: {users.length}</span>
                         <span className="toggle-indicator">{isUsersOpen ? '^' : '>'}</span>
                     </button>
 
@@ -313,31 +390,43 @@ function AdminDashboard() {
 
                 {isUsersOpen && (
                     <div className="user-table">
-                        {users.map(user => (
-                            <div key={user.account_id} className="admin-row">
-                                <span>{user.first_name} {user.last_name}</span>
-                                <div>
-                                    <button type="button" onClick={() => handleUserOpenEdit(user)}>
-                                        Edit
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const updatedList = AccountService.delete(user.account_id);
-                                            setUsers(updatedList);
-                                        }}
-                                    >
-                                        Delete
-                                    </button>
+                        <SearchAndFilter
+                            searchTerm={userSearch}
+                            searchLabel="Search users by name"
+                            searchPlaceholder="Search user names"
+                            onSearchChange={setUserSearch}
+                            filters={userFilters}
+                        />
+                        {filteredUsers.length === 0 ? (
+                            <p className="admin-list-empty">No users match your search and filters.</p>
+                        ) : (
+                            filteredUsers.map((user) => (
+                                <div key={user.account_id} className="admin-row">
+                                    <span>{user.first_name} {user.last_name}</span>
+                                    <div>
+                                        <button type="button" onClick={() => handleUserOpenEdit(user)}>
+                                            Edit
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const updatedList = AccountService.delete(user.account_id);
+                                                setUsers(updatedList);
+                                            }}
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 )}
             </div>
+            </>}
 
             { /* Popup for adding animal */ }
-            {isAnimalModalOpen && (
+            {section !== 'users' && isAnimalModalOpen && (
                 <div className='modal-backdrop'>
                     <div className='modal-content'>
                         <h2>{editingAnimal ? 'Editing Animal' : 'Add New Animal'}</h2>
@@ -628,7 +717,7 @@ function AdminDashboard() {
                     
             
             { /* Popup for adding user */ }
-            {isUserModalOpen && (
+            {section !== 'animals' && isUserModalOpen && (
                 <div className='modal-backdrop'>
                     <div className='modal-content'>
                         <h2>{editingUser ? 'Editing User' : 'Add New User'}</h2>

@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase'
 import { updateAccountProfile } from './services/accountProfileService'
 import { saveAdopterInfo } from './services/adopterService'
 import { AnimalService } from './services/animalService'
+import AdminDashboard from './AdminDashboard'
 import StaffApplicationManagement from './StaffApplicationManagement'
 import {canDeleteAdoptionApplication, deleteAdoptionApplication, fetchAdoptionApplications, type AdoptionApplication,} from './services/adoptionApplicationService'
 import { fetchVolunteerApplication, type VolunteerApplication } from './services/volunteerApplicationService'
@@ -153,11 +154,14 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	const [isEditing, setIsEditing] = useState(false)
 	// these are the tabs available to edit within the user profile
 	// ! user will be able to see the separate tabs on the dev console. Since this is just a class project we don't need to worry about that much security to hide this
-	const [activeTab, setActiveTab] = useState<'activity' | 'manage-adoption' | 'manage-volunteer' | 'volunteer-status'>('activity')
+	const [activeTab, setActiveTab] = useState<
+		'activity' | 'manage-adoption' | 'manage-volunteer' | 'volunteer-status' | 'animal-cms' | 'user-cms'
+	>('activity')
 
 	// use states to manage if the user can see higher role tabs
 	// ! user could potentially change this is the dev console and gain access to the tab
 	const [canManageApplications, setCanManageApplications] = useState(false)
+	const [canManageCms, setCanManageCms] = useState(false)
 	const [canViewVolunteerStatus, setCanViewVolunteerStatus] = useState(false)
 	const [accountRoleError, setAccountRoleError] = useState('')
 
@@ -193,6 +197,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 			setAdopterInfoError('')
 			setAccountRoleError('')
 			setCanManageApplications(false)
+			setCanManageCms(false)
 			setCanViewVolunteerStatus(false)
 			setAdopterInfo(null)
 			setDateOfBirth('')
@@ -218,6 +223,9 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 						)
 						setCanManageApplications(roles.some((role) =>
 							role === 'staff' || role === 'manager',
+						))
+						setCanManageCms(roles.some((role) =>
+							role === 'admin' || role === 'manager',
 						))
 						setCanViewVolunteerStatus(roles.includes('adopter'))
 					}
@@ -719,6 +727,26 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							Volunteer application
 						</button>
 					)}
+					{canManageCms && (
+						<>
+							<button
+								type="button"
+								className={activeTab === 'animal-cms' ? 'is-active' : ''}
+								aria-pressed={activeTab === 'animal-cms'}
+								onClick={() => setActiveTab('animal-cms')}
+							>
+								Animal CMS
+							</button>
+							<button
+								type="button"
+								className={activeTab === 'user-cms' ? 'is-active' : ''}
+								aria-pressed={activeTab === 'user-cms'}
+								onClick={() => setActiveTab('user-cms')}
+							>
+								User CMS
+							</button>
+						</>
+					)}
 				</div>
 				{accountRoleError && (
 					<p className="account-applications-message has-error" role="alert">
@@ -726,26 +754,32 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					</p>
 				)}
 
-				<div
-					className={`account-settings-adopter-status${adopterInfoError ? ' has-error' : ''}`}
-					role={adopterInfoError ? 'alert' : 'status'}
-					aria-live="polite"
-				>
-					<svg viewBox="0 0 16 16" aria-hidden="true">
-						<path d="M5 7V5a3 3 0 0 1 6 0v2m-8 0h10v7H3V7Z" />
-					</svg>
-					<span>
-						{adopterInfoError
-							? `Unable to load profile information: ${adopterInfoError}`
-							: adopterInfoLoading
-								? 'Loading your profile information...'
-								: adopterInfo
-									? 'Your adopter information is connected to this account.'
-									: 'Your adopter information will appear here when it is available.'}
-					</span>
-				</div>
+				{activeTab !== 'animal-cms' && activeTab !== 'user-cms' && (
+					<div
+						className={`account-settings-adopter-status${adopterInfoError ? ' has-error' : ''}`}
+						role={adopterInfoError ? 'alert' : 'status'}
+						aria-live="polite"
+					>
+						<svg viewBox="0 0 16 16" aria-hidden="true">
+							<path d="M5 7V5a3 3 0 0 1 6 0v2m-8 0h10v7H3V7Z" />
+						</svg>
+						<span>
+							{adopterInfoError
+								? `Unable to load profile information: ${adopterInfoError}`
+								: adopterInfoLoading
+									? 'Loading your profile information...'
+									: adopterInfo
+										? 'Your adopter information is connected to this account.'
+										: 'Your adopter information will appear here when it is available.'}
+						</span>
+					</div>
+				)}
 
-				{activeTab === 'manage-adoption' && canManageApplications ? (
+				{activeTab === 'animal-cms' && canManageCms ? (
+					<AdminDashboard section="animals" />
+				) : activeTab === 'user-cms' && canManageCms ? (
+					<AdminDashboard section="users" />
+				) : activeTab === 'manage-adoption' && canManageApplications ? (
 					<StaffApplicationManagement key="adoption" type="adoption" />
 				) : activeTab === 'manage-volunteer' && canManageApplications ? (
 					<StaffApplicationManagement key="volunteer" type="volunteer" />
@@ -785,7 +819,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							</article>
 						)}
 					</section>
-				) : (
+				) : activeTab === 'activity' ? (
 					<section className="account-applications" aria-label="Adoption applications">
 						{applicationsLoading && (
 							<p className="account-applications-message" role="status">
@@ -857,7 +891,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							})}
 						</div>
 					</section>
-				)}
+				) : null}
 			</div>
 		</section>
 	)

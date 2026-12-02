@@ -1,4 +1,6 @@
 
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import './About.css'
 
 const volunteerOpportunities = [
@@ -56,6 +58,13 @@ const upcomingEvents = [
 ]
 
 function About() {
+	const { hash } = useLocation()
+
+	useEffect(() => {
+		if (!hash) return
+		document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+	}, [hash])
+
 	return (
 		<div className="about-page">
 			<section className="about-intro" id="visit" aria-labelledby="about-title">
@@ -105,7 +114,7 @@ function About() {
 						</article>
 					))}
 				</div>
-				<a className="about-action about-action-dark" href="mailto:hello@harborhouse.org?subject=Volunteer%20at%20Harbor%20House">Ask about volunteering <span aria-hidden="true">↗</span></a>
+				<Link className="about-action about-action-dark" to="/volunteer-application">Apply to volunteer <span aria-hidden="true">↗</span></Link>
 			</section>
 
 			<section className="events-section" aria-labelledby="events-title">

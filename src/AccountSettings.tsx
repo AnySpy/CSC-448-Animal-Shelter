@@ -287,8 +287,8 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 
 		try {
 			await saveAdopterInfo(userId, {
-				prefered_species: preferredSpecies.trim(),
-				prefered_breed: preferredBreed.trim(),
+				prefered_species: preferredSpecies.trim().toLowerCase(),
+				prefered_breed: preferredBreed.trim().toLowerCase(),
 				current_address: currentAddress.trim(),
 				pet_experience: petExperience.trim(),
 			})

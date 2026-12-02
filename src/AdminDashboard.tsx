@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import type { Animal } from './types/animal';
+import React, { useState, useEffect } from 'react';
+import type { Animal, image } from './types/animal';
 import { AnimalService } from './services/animalService';
 import { mockAnimals } from './data/mockAnimals';
 import type { Account } from './types/account';
@@ -10,6 +10,22 @@ import './AdminDashboard.css';
 // ? Placeholder admin dashboard to test the CMS. Feel free to change as necessary!
 
 function AdminDashboard() {
+    const [animals, setAnimals] = useState<Animal[]>([]);
+    useEffect(() => 
+    {
+        async function loadAnimals() {
+            try{
+                const results = await AnimalService.getAllAnimals();
+                setAnimals(results);
+            } catch(error) {
+                console.error('Error loading animals: ', error)
+            }
+        }
+    
+        loadAnimals();
+    }, [])
+
+    console.log(animals[0])
     // ? Local state so the form updates automatically when an update is sent.
     const [animals, setAnimals] = useState<Animal[]>([...mockAnimals]);
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
@@ -22,6 +38,7 @@ function AdminDashboard() {
     const [isUsersOpen, setIsUsersOpen] = useState(false);
 
     // ? Creation states for animal form inputs
+    const [id, setId] = useState<number>()
     const [name, setName] = useState('');
     const [species, setSpecies] = useState('');
     const [breed, setBreed] = useState('');
@@ -66,6 +83,7 @@ function AdminDashboard() {
 
     const handleAnimalOpenEdit = (animal: Animal) => {
         setEditingAnimal(animal);
+        setId(animal.animal_id)
         setName(animal.Name);
         setSpecies(animal.species);
         setBreed(animal.breed);
@@ -86,6 +104,7 @@ function AdminDashboard() {
         setIsAnimalModalOpen(false);
     }
 
+    //!!!!!! NEEDS REWRITE FOR SUBMSSION TO SUPABASE
     const handleAnimalSubmit = (e: React.SubmitEvent) => {
         e.preventDefault();
 
@@ -395,10 +414,15 @@ function AdminDashboard() {
                                 onChange={e => setSize(e.target.value)}
                             />
                             <input
-                                type='text'
-                                placeholder='image url'
-                                value={image_url}
-                                onChange={e => setImageURL(e.target.value)}
+                                type='file'
+                                accept='image/*'
+                                placeholder='image files'
+                                multiple
+                                onChange={(e) => {
+                                    if (e.target.files) {
+                                        setImgFiles(Array.from(e.target.files));
+                                    }
+                                }}
                             />
                             <div className='modal-actions'>
                                 <button type='submit'>

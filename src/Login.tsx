@@ -16,13 +16,8 @@ function Login() {
         setSubmitting(true)
         setNotice('')
 
-        const redirectTo = `${import.meta.env.BASE_URL}`
-
         const { error } = await supabase.auth.signInWithOAuth({
             provider,
-            options: {
-                redirectTo,
-            },
         })
 
         if (error) {

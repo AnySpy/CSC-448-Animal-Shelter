@@ -17,6 +17,7 @@ const emptyAdopterInfo: AdopterInfoUpdate = {
 }
 
 function AnimalDetails() {
+
     const { id } = useParams();
     const animalId = Number(id);
     const { userId } = useAuth();
@@ -32,6 +33,7 @@ function AnimalDetails() {
     const [applicationSubmitted, setApplicationSubmitted] = useState(false);
     const [isFavorite, setIsFavorite] = useState(false);
 
+    //on loading the details page get the data associated with an animal based on the id pased passed in the url
     useEffect(() => {
         async function loadAnimal() {
             try {
@@ -149,7 +151,11 @@ function AnimalDetails() {
         }
     }
 
-   const FavoriteService = {
+    //Holds functions relevant to managing favorites data
+    const FavoriteService = {
+        //check if signed
+        //If animal not favorited add to favorites
+        //else remove from favories
         async toggleFavorite(animal_id: number) {
             const { data: { user } } = await supabase.auth.getUser();
 
@@ -185,6 +191,7 @@ function AnimalDetails() {
             this.getIsFavorite(animalId)
         },
 
+        //used to determine if animal is favorited
         async getIsFavorite(animal_id: number): Promise<boolean> {
             const { data: { user } } = await supabase.auth.getUser();
 
@@ -199,7 +206,7 @@ function AnimalDetails() {
 
             if (error) throw error;
 
-            return data !== null;
+            return data !== null; //if data is == null then no relevant entry was found in database
         }
     };
 
@@ -282,6 +289,7 @@ function AnimalDetails() {
                     <p className="detail-application-error" role="alert">{applicationError}</p>
                 )}
                 
+                {/* if user signed in render favorites button with functionality else recomend signing in */}
                 {userId ? (
                 <button
                     className={isFavorite ? "detail-favorite-button favorited" : "detail-favorite-button"}

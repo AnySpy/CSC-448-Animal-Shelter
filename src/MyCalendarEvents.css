@@ -1,0 +1,77 @@
+/* Authors: Dylan Lammert, Ethan Brown, and Gwyn Young. */
+.my-calendar-events {
+	display: grid;
+	gap: 16px;
+	padding: 24px 0;
+}
+
+.my-calendar-events h2 {
+	margin: 0;
+	color: var(--color-primary);
+	font-size: 1.35rem;
+}
+
+.my-calendar-events > p {
+	margin: 0;
+	color: #59645f;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.my-calendar-events-error {
+	color: #8a3025 !important;
+}
+
+.my-calendar-events-list {
+	display: grid;
+	gap: 12px;
+}
+
+.my-calendar-event {
+	padding: 16px;
+	border: 1px solid #dfe4df;
+	border-radius: 7px;
+	background: #fff;
+}
+
+.my-calendar-event-heading {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.my-calendar-event-heading h3 {
+	margin: 0;
+	color: var(--color-primary);
+	font-size: 1.05rem;
+}
+
+.my-calendar-event-heading span {
+	color: var(--color-accent);
+	font-size: 0.78rem;
+	font-weight: 700;
+	text-transform: capitalize;
+}
+
+.my-calendar-event-time {
+	margin: 8px 0;
+	color: #59645f;
+	font-size: 0.88rem;
+}
+
+.my-calendar-event-description {
+	margin: 0;
+	color: #43504b;
+	font-size: 0.9rem;
+	line-height: 1.6;
+	white-space: pre-wrap;
+}
+
+@media (max-width: 520px) {
+	.my-calendar-event-heading {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 4px;
+	}
+}

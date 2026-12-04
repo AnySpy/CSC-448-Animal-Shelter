@@ -7,6 +7,8 @@ import { updateAccountProfile } from './services/accountProfileService'
 import { saveAdopterInfo } from './services/adopterService'
 import { AnimalService } from './services/animalService'
 import AdminDashboard from './AdminDashboard'
+import CalendarEventCMS from './CalendarEventCMS'
+import MyCalendarEvents from './MyCalendarEvents'
 import StaffApplicationManagement from './StaffApplicationManagement'
 import {canDeleteAdoptionApplication, deleteAdoptionApplication, fetchAdoptionApplications, type AdoptionApplication,} from './services/adoptionApplicationService'
 import { fetchVolunteerApplication, type VolunteerApplication } from './services/volunteerApplicationService'
@@ -214,13 +216,14 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	// these are the tabs available to edit within the user profile
 	// ! user will be able to see the separate tabs on the dev console. Since this is just a class project we don't need to worry about that much security to hide this
 	const [activeTab, setActiveTab] = useState<
-		'activity' | 'favorites' | 'manage-adoption' | 'manage-volunteer' | 'volunteer-status' | 'animal-cms' | 'user-cms'
+		'activity' | 'favorites' | 'my-events' | 'manage-adoption' | 'manage-volunteer' | 'volunteer-status' | 'animal-cms' | 'user-cms' | 'calendar-cms'
 	>('activity')
 
 	// use states to manage if the user can see higher role tabs
 	// ! user could potentially change this is the dev console and gain access to the tab
 	const [canManageApplications, setCanManageApplications] = useState(false)
 	const [canManageCms, setCanManageCms] = useState(false)
+	const [canManageCalendar, setCanManageCalendar] = useState(false)
 	const [canViewVolunteerStatus, setCanViewVolunteerStatus] = useState(false)
 	const [accountRoleError, setAccountRoleError] = useState('')
 
@@ -260,6 +263,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 			setAccountRoleError('')
 			setCanManageApplications(false)
 			setCanManageCms(false)
+			setCanManageCalendar(false)
 			setCanViewVolunteerStatus(false)
 			setAdopterInfo(null)
 			setDateOfBirth('')
@@ -286,9 +290,9 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 						setCanManageApplications(roles.some((role) =>
 							role === 'staff' || role === 'manager',
 						))
-						// NOTE: change before pushing to prod there is no role named admin
-						setCanManageCms(roles.some((role) =>
-							role === 'admin' || role === 'manager',
+						setCanManageCms(roles.includes('manager'))
+						setCanManageCalendar(roles.some((role) =>
+							role === 'staff' || role === 'manager',
 						))
 						setCanViewVolunteerStatus(roles.includes('adopter'))
 					}
@@ -842,6 +846,14 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					>
 						Favorites
 					</button>
+					<button
+						type="button"
+						className={activeTab === 'my-events' ? 'is-active' : ''}
+						aria-pressed={activeTab === 'my-events'}
+						onClick={() => setActiveTab('my-events')}
+					>
+						My events
+					</button>
 					{/** if the user is able show the button to switch tabs to the manage adoption tab */}
 					{canManageApplications && (
 						<>
@@ -894,6 +906,16 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							</button>
 						</>
 					)}
+					{canManageCalendar && (
+						<button
+							type="button"
+							className={activeTab === 'calendar-cms' ? 'is-active' : ''}
+							aria-pressed={activeTab === 'calendar-cms'}
+							onClick={() => setActiveTab('calendar-cms')}
+						>
+							Calendar CMS
+						</button>
+					)}
 				</div>
 				{accountRoleError && (
 					<p className="account-applications-message has-error" role="alert">
@@ -901,7 +923,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					</p>
 				)}
 
-				{activeTab !== 'animal-cms' && activeTab !== 'user-cms' && (
+				{activeTab !== 'animal-cms' && activeTab !== 'user-cms' && activeTab !== 'calendar-cms' && activeTab !== 'my-events' && (
 					<div
 						className={`account-settings-adopter-status${adopterInfoError ? ' has-error' : ''}`}
 						role={adopterInfoError ? 'alert' : 'status'}
@@ -922,10 +944,14 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					</div>
 				)}
 
-				{activeTab === 'animal-cms' && canManageCms ? (
+				{activeTab === 'my-events' ? (
+					<MyCalendarEvents accountId={userId} />
+				) : activeTab === 'animal-cms' && canManageCms ? (
 					<AdminDashboard section="animals" />
 				) : activeTab === 'user-cms' && canManageCms ? (
 					<AdminDashboard section="users" />
+				) : activeTab === 'calendar-cms' && canManageCalendar ? (
+					<CalendarEventCMS />
 				) : activeTab === 'manage-adoption' && canManageApplications ? (
 					<StaffApplicationManagement key="adoption" type="adoption" />
 				) : activeTab === 'manage-volunteer' && canManageApplications ? (

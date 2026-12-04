@@ -1,6 +1,8 @@
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import CalendarView from './CalendarView'
+import { CalendarEventService, type CalendarEvent } from './services/calendarEventService'
 import './About.css'
 
 const volunteerOpportunities = [
@@ -26,44 +28,46 @@ const volunteerOpportunities = [
 	},
 ]
 
-const upcomingEvents = [
-	{
-		day: '21',
-		weekday: 'SAT',
-		name: 'Dog walking morning',
-		time: '9:00–11:00 am',
-		category: 'Animal care',
-	},
-	{
-		day: '24',
-		weekday: 'TUE',
-		name: 'Shelter welcome shift',
-		time: '1:00–3:00 pm',
-		category: 'Shelter support',
-	},
-	{
-		day: '28',
-		weekday: 'SAT',
-		name: 'Foster family orientation',
-		time: '10:00–11:30 am',
-		category: 'Training',
-	},
-	{
-		day: '30',
-		weekday: 'MON',
-		name: 'Neighborhood supply drive',
-		time: '12:00–3:00 pm',
-		category: 'Community event',
-	},
-]
-
 function About() {
 	const { hash } = useLocation()
+	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([])
+	const [calendarLoading, setCalendarLoading] = useState(true)
+	const [calendarError, setCalendarError] = useState('')
 
 	useEffect(() => {
 		if (!hash) return
 		document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
 	}, [hash])
+
+	// Load calendar entries from the same table used by the manager CMS.
+	useEffect(() => {
+		let active = true
+
+		/**
+		 * @summary Loads events for the public About page calendar.
+		 */
+		async function loadCalendarEvents() {
+			setCalendarLoading(true)
+			setCalendarError('')
+			try {
+				const events = await CalendarEventService.getAll()
+				if (active) setCalendarEvents(events)
+			} catch (error) {
+				if (!active) return
+				setCalendarEvents([])
+				setCalendarError(
+					error instanceof Error ? error.message : 'Unable to load calendar events.',
+				)
+			} finally {
+				if (active) setCalendarLoading(false)
+			}
+		}
+
+		void loadCalendarEvents()
+		return () => {
+			active = false
+		}
+	}, [])
 
 	return (
 		<div className="about-page">
@@ -123,24 +127,18 @@ function About() {
 						<p className="eyebrow">JOIN US SOON</p>
 						<h2 id="events-title">Upcoming at<br /><em>Harbor House.</em></h2>
 					</div>
-					<p className="events-note">Sample opportunities and event dates</p>
+					<p className="events-note">
+						{calendarLoading
+							? 'Loading events...'
+							: `${calendarEvents.length} event${calendarEvents.length === 1 ? '' : 's'} scheduled`}
+					</p>
 				</div>
-				<div className="events-calendar" aria-label="Sample volunteer and event calendar for November 2026">
-					<div className="calendar-month">
-						<span>VOLUNTEER CALENDAR</span>
-						<strong>November 2026</strong>
-					</div>
-					<ol className="event-list">
-						{upcomingEvents.map((event) => (
-							<li className="event-item" key={event.day}>
-								<div className="event-date"><span>{event.weekday}</span><strong>{event.day}</strong></div>
-								<div className="event-details"><h3>{event.name}</h3><p>{event.time}</p></div>
-								<span className="event-category">{event.category}</span>
-							</li>
-						))}
-					</ol>
+				{calendarError && (
+					<p className="events-footnote" role="alert">{calendarError}</p>
+				)}
+				<div className="events-calendar">
+					<CalendarView events={calendarEvents} />
 				</div>
-				<p className="events-footnote">These are placeholder listings; dates and activities will be updated when our event calendar is connected.</p>
 			</section>
 		</div>
 	)

@@ -53,7 +53,7 @@ export const AnimalService = {
         .single();
         if(error) throw error;
 
-        const animal = data as Animal
+        const animal = { ...data, Name: data.name } as Animal
         
 
         const animalWithImages = {

@@ -30,6 +30,26 @@ export async function fetchVolunteerApplications(): Promise<VolunteerApplication
 	}))
 }
 
+export async function fetchVolunteerApplication(
+	applicantId: string,
+): Promise<VolunteerApplication | null> {
+	const { data, error } = await supabase
+		.from('volunteer_application')
+		.select('applicant_id,submitted,status,decision_date')
+		.eq('applicant_id', applicantId)
+		.maybeSingle()
+
+	if (error) throw new Error(`Unable to load your volunteer application: ${error.message}`)
+	if (!data) return null
+
+	return {
+		applicant_id: String(data.applicant_id),
+		submitted: String(data.submitted ?? ''),
+		status: String(data.status ?? ''),
+		decision_date: data.decision_date ? String(data.decision_date).slice(0, 10) : null,
+	}
+}
+
 export async function createVolunteerApplication(
 	application: NewVolunteerApplication,
 ): Promise<void> {

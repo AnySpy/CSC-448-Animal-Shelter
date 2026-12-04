@@ -13,9 +13,33 @@ import {
 	updateVolunteerApplication,
 	type VolunteerApplication,
 } from './services/volunteerApplicationService'
+import { supabase } from './lib/supabase'
 import './StaffApplicationManagement.css'
 
 type ApplicationType = 'adoption' | 'volunteer'
+
+const applicationStatuses = ['submitted', 'in review', 'approved', 'rejected']
+
+interface ManagedAdopterProfile {
+	firstName: string
+	lastName: string
+	dateOfBirth: string
+	preferredSpecies: string
+	preferredBreed: string
+	currentAddress: string
+	petExperience: string
+}
+
+interface ManagedAdoptionApplications {
+	applications: AdoptionApplication[]
+	adopterProfiles: Map<string, ManagedAdopterProfile>
+	animalNames: Map<number, string>
+}
+
+interface ManagedVolunteerApplications {
+	applications: VolunteerApplication[]
+	applicantNames: Map<string, string>
+}
 
 interface ApplicationForm {
 	applicantId: string
@@ -39,9 +63,113 @@ function getIsoDateTime(value: string): string {
 	return new Date(value).toISOString()
 }
 
+async function fetchManagedAdoptionApplications(): Promise<ManagedAdoptionApplications> {
+	const applications = await fetchAllAdoptionApplications()
+	const adopterIds = [...new Set(applications.map((application) => application.adopter_id))]
+	const animalIds = [...new Set(applications.map((application) => application.animal_id))]
+
+	if (applications.length === 0) {
+		return {
+			applications,
+			adopterProfiles: new Map(),
+			animalNames: new Map(),
+		}
+	}
+
+	const [accountsResult, adopterInfoResult, animalsResult] = await Promise.all([
+		supabase
+			.from('account')
+			.select('account_id,first_name,last_name,date_of_birth')
+			.in('account_id', adopterIds),
+		supabase
+			.from('adopter_info')
+			.select('adopter_id,prefered_species,prefered_breed,current_address,pet_experience')
+			.in('adopter_id', adopterIds),
+		supabase
+			.from('animal_details_view')
+			.select('animal_id,name')
+			.in('animal_id', animalIds),
+	])
+
+	if (accountsResult.error) {
+		throw new Error(`Unable to load adopter account details: ${accountsResult.error.message}`)
+	}
+	if (adopterInfoResult.error) {
+		throw new Error(`Unable to load adopter information: ${adopterInfoResult.error.message}`)
+	}
+	if (animalsResult.error) {
+		throw new Error(`Unable to load animal names: ${animalsResult.error.message}`)
+	}
+
+	const accountsById = new Map(
+		(accountsResult.data ?? []).map((account) => [String(account.account_id), account]),
+	)
+	const adopterInfoById = new Map(
+		(adopterInfoResult.data ?? []).map((info) => [String(info.adopter_id), info]),
+	)
+	const adopterProfiles = new Map<string, ManagedAdopterProfile>()
+
+	for (const adopterId of adopterIds) {
+		const account = accountsById.get(adopterId)
+		const info = adopterInfoById.get(adopterId)
+		adopterProfiles.set(adopterId, {
+			firstName: account?.first_name ?? '',
+			lastName: account?.last_name ?? '',
+			dateOfBirth: account?.date_of_birth ?? '',
+			preferredSpecies: info?.prefered_species ?? '',
+			preferredBreed: info?.prefered_breed ?? '',
+			currentAddress: info?.current_address ?? '',
+			petExperience: info?.pet_experience ?? '',
+		})
+	}
+
+	const animalNames = new Map(
+		(animalsResult.data ?? []).map((animal) => [Number(animal.animal_id), animal.name]),
+	)
+
+	return { applications, adopterProfiles, animalNames }
+}
+
+async function fetchManagedVolunteerApplications(): Promise<ManagedVolunteerApplications> {
+	const applications = await fetchVolunteerApplications()
+	const applicantIds = [...new Set(applications.map((application) => application.applicant_id))]
+
+	if (applicantIds.length === 0) {
+		return { applications, applicantNames: new Map() }
+	}
+
+	const { data, error } = await supabase
+		.from('account')
+		.select('account_id,first_name,last_name')
+		.in('account_id', applicantIds)
+
+	if (error) {
+		throw new Error(`Unable to load volunteer applicant names: ${error.message}`)
+	}
+
+	const applicantNames = new Map(
+		(data ?? []).map((account) => [
+			String(account.account_id),
+			`${account.first_name ?? ''} ${account.last_name ?? ''}`.trim(),
+		]),
+	)
+
+	return { applications, applicantNames }
+}
+
+function formatDateOfBirth(value: string): string {
+	if (!value) return 'Not provided'
+
+	const date = new Date(`${value.slice(0, 10)}T00:00:00`)
+	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
+}
+
 function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 	const [adoptionApplications, setAdoptionApplications] = useState<AdoptionApplication[]>([])
+	const [adopterProfiles, setAdopterProfiles] = useState<Map<string, ManagedAdopterProfile>>(new Map())
+	const [animalNames, setAnimalNames] = useState<Map<number, string>>(new Map())
 	const [volunteerApplications, setVolunteerApplications] = useState<VolunteerApplication[]>([])
+	const [applicantNames, setApplicantNames] = useState<Map<string, string>>(new Map())
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState('')
 	const [actionError, setActionError] = useState('')
@@ -67,11 +195,18 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 
 			try {
 				if (type === 'adoption') {
-					const records = await fetchAllAdoptionApplications()
-					if (active) setAdoptionApplications(records)
+					const records = await fetchManagedAdoptionApplications()
+					if (active) {
+						setAdoptionApplications(records.applications)
+						setAdopterProfiles(records.adopterProfiles)
+						setAnimalNames(records.animalNames)
+					}
 				} else {
-					const records = await fetchVolunteerApplications()
-					if (active) setVolunteerApplications(records)
+					const records = await fetchManagedVolunteerApplications()
+					if (active) {
+						setVolunteerApplications(records.applications)
+						setApplicantNames(records.applicantNames)
+					}
 				}
 			} catch (loadError) {
 				if (active) {
@@ -152,7 +287,10 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 						status,
 					})
 				}
-				setAdoptionApplications(await fetchAllAdoptionApplications())
+				const records = await fetchManagedAdoptionApplications()
+				setAdoptionApplications(records.applications)
+				setAdopterProfiles(records.adopterProfiles)
+				setAnimalNames(records.animalNames)
 			} else {
 				const application = {
 					submitted: getIsoDateTime(form.submitted),
@@ -167,7 +305,9 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 						...application,
 					})
 				}
-				setVolunteerApplications(await fetchVolunteerApplications())
+				const records = await fetchManagedVolunteerApplications()
+				setVolunteerApplications(records.applications)
+				setApplicantNames(records.applicantNames)
 			}
 			setIsFormOpen(false)
 			setEditingId(null)
@@ -188,10 +328,15 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 		try {
 			if ('adopter_id' in application) {
 				await deleteManagedAdoptionApplication(application.adopter_id, application.animal_id)
-				setAdoptionApplications(await fetchAllAdoptionApplications())
+				const records = await fetchManagedAdoptionApplications()
+				setAdoptionApplications(records.applications)
+				setAdopterProfiles(records.adopterProfiles)
+				setAnimalNames(records.animalNames)
 			} else {
 				await deleteVolunteerApplication(application.applicant_id)
-				setVolunteerApplications(await fetchVolunteerApplications())
+				const records = await fetchManagedVolunteerApplications()
+				setVolunteerApplications(records.applications)
+				setApplicantNames(records.applicantNames)
 			}
 		} catch (deleteError) {
 			setActionError(getErrorMessage(deleteError, `Unable to delete ${type} application.`))
@@ -217,15 +362,22 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 				<form className="staff-application-form" onSubmit={(event) => void handleSubmit(event)}>
 					<h3>{editingId ? 'Edit application' : 'Add application'}</h3>
 					<div className="staff-application-form-fields">
-						<label>
-							Applicant account ID
-							<input
-								required
-								value={form.applicantId}
-								readOnly={Boolean(editingId)}
-								onChange={(event) => setForm({ ...form, applicantId: event.target.value })}
-							/>
-						</label>
+						{type === 'volunteer' && editingId ? (
+							<label>
+								Applicant
+								<input readOnly value={applicantNames.get(form.applicantId) || 'Name not provided'} />
+							</label>
+						) : (
+							<label>
+								Applicant account ID
+								<input
+									required
+									value={form.applicantId}
+									readOnly={Boolean(editingId)}
+									onChange={(event) => setForm({ ...form, applicantId: event.target.value })}
+								/>
+							</label>
+						)}
 						{type === 'adoption' ? (
 							<label>
 								Animal ID
@@ -262,11 +414,15 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 						)}
 						<label>
 							Status
-							<input
+							<select
 								required
 								value={form.status}
 								onChange={(event) => setForm({ ...form, status: event.target.value })}
-							/>
+							>
+								{applicationStatuses.map((status) => (
+									<option key={status} value={status}>{status}</option>
+								))}
+							</select>
 						</label>
 					</div>
 					<div className="staff-application-form-actions">
@@ -285,18 +441,36 @@ function StaffApplicationManagement({ type }: { type: ApplicationType }) {
 			)}
 			<div className="staff-application-list">
 				{records.map((application) => {
-					const id = 'adopter_id' in application
+					const isAdoptionApplication = 'adopter_id' in application
+					const id = isAdoptionApplication
 						? `${application.adopter_id}:${application.animal_id}`
 						: application.applicant_id
-					const details = 'adopter_id' in application
-						? `Applicant ${application.adopter_id} · Animal #${application.animal_id}`
-						: `Applicant ${application.applicant_id} · Submitted ${new Date(application.submitted).toLocaleString()} · Decision ${application.decision_date ?? 'pending'}`
+					const adopter = isAdoptionApplication
+						? adopterProfiles.get(application.adopter_id)
+						: undefined
+					const adopterName = `${adopter?.firstName ?? ''} ${adopter?.lastName ?? ''}`.trim()
 
 					return (
 						<article className="staff-application-row" key={id}>
 							<div>
 								<strong>{application.status || 'Status unavailable'}</strong>
-								<p>{details}</p>
+								{isAdoptionApplication ? (
+									<div>
+										<p>Adopter: {adopterName || 'Name not provided'}</p>
+										<p>Date of birth: {formatDateOfBirth(adopter?.dateOfBirth ?? '')}</p>
+										<p>Animal: {animalNames.get(application.animal_id) || 'Name unavailable'}</p>
+										<p>Preferred species: {adopter?.preferredSpecies || 'Not provided'}</p>
+										<p>Preferred breed: {adopter?.preferredBreed || 'Not provided'}</p>
+										<p>Current address: {adopter?.currentAddress || 'Not provided'}</p>
+										<p>Pet experience: {adopter?.petExperience || 'Not provided'}</p>
+									</div>
+								) : (
+									<p>
+										Applicant: {applicantNames.get(application.applicant_id) || 'Name not provided'}
+										{' · '}Submitted {new Date(application.submitted).toLocaleString()}
+										{' · '}Decision {application.decision_date ?? 'pending'}
+									</p>
+								)}
 							</div>
 							<div className="staff-application-actions">
 								<button type="button" onClick={() => startEdit(application)}>Edit</button>

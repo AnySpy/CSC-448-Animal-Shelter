@@ -12,6 +12,7 @@ import Animal from './AnimalDetails'
 import AdminDashboard from './AdminDashboard'
 import AccountSettings from './AccountSettings'
 import PrivacyPolicy from './PrivacyPolicy'
+import VolunteerApplication from './VolunteerApplication'
 
 {/** function to get the display name from the user */}
 function getDisplayName(user: User): string {
@@ -54,6 +55,7 @@ function App() {
 					<div className="nav-links">
 						<NavLink className="navItem" to="/" end>Home</NavLink>
 						<NavLink className="navItem" to="/about">About</NavLink>
+						<Link className="navItem" to="/about#volunteer">Volunteer</Link>
 						{!loading && (
 							<details className="nav-account-menu">
 								<summary
@@ -115,6 +117,7 @@ function App() {
 				<Routes>
 					<Route path="/" element={<Home />} />
 					<Route path="/about" element={<About />} />
+					<Route path="/volunteer-application" element={<VolunteerApplication />} />
 					<Route path="/login" element={<Login />} />
 					<Route path="/register" element={<Register />} />
 					<Route path="/account" element={<AccountSettings />} />

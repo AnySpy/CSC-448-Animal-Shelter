@@ -177,9 +177,9 @@ useEffect(() => {
 					<p className="eyebrow">MAKE A DIFFERENCE</p>
 					<h2 id="volunteer-title">A little of your time means <em>a lot to them.</em></h2>
 					<p>Join our volunteer crew to walk dogs, lend a hand at the shelter, or help an animal feel at home while they wait for their person.</p>
-					<a className="volunteer-cta" href="mailto:hello@harborhouse.org?subject=Volunteering%20at%20Harbor%20House">
-						Ask about volunteering <span aria-hidden="true">↗</span>
-					</a>
+					<Link className="volunteer-cta" to="/about#volunteer">
+						Learn more about volunteering <span aria-hidden="true">↗</span>
+					</Link>
 				</div>
 			</section>
 

@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { supabase } from '../lib/supabase'
 
 export interface VolunteerApplication {

@@ -1,4 +1,14 @@
 
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
+
 import { Link } from 'react-router-dom'
 import { AnimalService } from './services/animalService'
 import { useState, useEffect } from 'react';

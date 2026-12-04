@@ -507,19 +507,7 @@ function AdminDashboard() {
                                                 Delete
                                             </button>
 
-                                            <input
-                                                className="image-alt"
-                                                type="text"
-                                                placeholder="Image alt text..."
-                                                value={img.alt_text ?? ""}
-                                                onChange={(e) => {
-                                                    setImages(prev => prev.map((image, i) =>
-                                                        i === index
-                                                            ? { ...image, alt_text: e.target.value }
-                                                            : image
-                                                    ));
-                                                }}
-                                            />
+                                            
                                         </div>
                                     ))}
 

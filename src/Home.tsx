@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import { AnimalService } from './services/animalService'
 import { useState, useEffect } from 'react';
 import { type AnimalCard } from './types/animal';
+import {supabase} from "./lib/supabase";
 import './Home.css'
 
 
 function Home() {
 	const [animals, setAnimals] = useState<AnimalCard[]>([]);
+	const [userId, setUserId] = useState<string | null>(null);
 	useEffect(() => 
 	{
 		async function loadAnimals() {
@@ -22,18 +24,57 @@ function Home() {
 		loadAnimals();
 	}, []) //Loads all animals at
 
+	useEffect(() => {
+    async function loadUser() {
+        const { data: { user }, error } = await supabase.auth.getUser();
+
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        setUserId(user?.id ?? null);
+    }
+
+    loadUser();
+}, []);
+	
+useEffect(() => {
+		async function loadFavorites() {
+			try {
+				const results = await getFavoriteAnimalIds(userId);
+				setFavoriteIds(results);
+			}
+			catch (error) {
+				console.error(error);
+			}
+		}
+
+		if (userId) {
+			loadFavorites();
+		}
+		else {
+			setFavoriteIds([]);
+		}
+		console.log(favoriteIds)
+	}, [userId]);
+
 	//search and filtering related variables
 	const [searchString, setSearchString] = useState('');
 	const [filtersOpen, setFiltersOpen] = useState(false);
+	const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
 	const [filters, setFilters] = useState({
 		species: "any",
 		breed: "any",
 		gender: "any",
 		size: "any", 
 		min_age: "", 
-		max_age: ""
+		max_age: "",
+		favorites_only: false
 	});
+	
 	const [filteredList, setFilteredList] = useState(animals)
+	
 	useEffect(() => {
 		setFilteredList(animals);
 	}, [animals]);
@@ -42,6 +83,17 @@ function Home() {
 	const searchResults = filteredList.filter(animal =>
     	animal.name.toLowerCase().includes(searchString.toLowerCase())
 	);
+
+	async function getFavoriteAnimalIds(userId: string): Promise<number[]> {
+		const { data, error } = await supabase
+			.from('favorites')
+			.select('animal_id')
+			.eq('account_id', userId);
+
+		if (error) throw error;
+        console.log("query", data)
+		return data.map(favorite => Number(favorite.animal_id));
+	}
 
 	function applyFilters()
 	{	
@@ -71,6 +123,12 @@ function Home() {
 			if (filters.size !== "any" && animal.size !== filters.size) return false;
 			if (filters.min_age !== "" && animal.age < min) return false;
 			if (filters.max_age !== "" && animal.age > max) return false;
+			if (filters.favorites_only)
+				{
+					if (!favoriteIds.includes(animal.animal_id)) return false;
+				};
+				
+		
 
 			return true;
 		});
@@ -154,6 +212,17 @@ function Home() {
 							<h3>Find your perfect match</h3>
 
 							<div className="filter-group">
+								<label className="favorites-filter">
+									<input
+										type="checkbox"
+										checked={filters.favorites_only}
+										onChange={(e) => setFilters({
+											...filters,
+											favorites_only: e.target.checked
+										})}
+									/>
+									Show Favorites Only
+								</label>
 								<label htmlFor="species">Species</label>
 								<select
 									id="species"
@@ -243,7 +312,8 @@ function Home() {
 										gender: "any",
 										size: "any",
 										min_age: "",
-										max_age: ""
+										max_age: "",
+										favorites_only: false
 									});
 
 									setFilteredList(animals);

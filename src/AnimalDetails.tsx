@@ -30,6 +30,7 @@ function AnimalDetails() {
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [submittingApplication, setSubmittingApplication] = useState(false);
     const [applicationSubmitted, setApplicationSubmitted] = useState(false);
+    const [isFavorite, setIsFavorite] = useState(false);
 
     useEffect(() => {
         async function loadAnimal() {
@@ -148,6 +149,77 @@ function AnimalDetails() {
         }
     }
 
+   const FavoriteService = {
+        async toggleFavorite(animal_id: number) {
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) return;
+
+            const { data, error } = await supabase
+                .from('favorites')
+                .select('favorite_id')
+                .eq('account_id', user.id)
+                .eq('animal_id', animal_id)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            if (data) {
+                const { error } = await supabase
+                    .from('favorites')
+                    .delete()
+                    .eq('favorite_id', data.favorite_id);
+
+                if (error) throw error;
+            }
+            else {
+                const { error } = await supabase
+                    .from('favorites')
+                    .insert({
+                        account_id: user.id,
+                        animal_id: animal_id
+                    });
+
+                if (error) throw error;
+            }
+            this.getIsFavorite(animalId)
+        },
+
+        async getIsFavorite(animal_id: number): Promise<boolean> {
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) return false;
+
+            const { data, error } = await supabase
+                .from('favorites')
+                .select('favorite_id')
+                .eq('account_id', user.id)
+                .eq('animal_id', animal_id)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            return data !== null;
+        }
+    };
+
+    //on first load of page check if favorite
+    useEffect(() => {
+        async function checkFavorite() {
+            try {
+                const result = await FavoriteService.getIsFavorite(animal.animal_id); //try as animal may be null. 
+                setIsFavorite(result);
+            }
+            catch (error) {
+                console.error("Failed to check favorite:", error);
+            }
+        }
+
+        if (userId && animal) {
+            checkFavorite();
+        }
+    }, [userId, animal]);
+
     if (!animal) {
         return (
             <section className='detail-page'>
@@ -195,6 +267,7 @@ function AnimalDetails() {
                     <Link className="detail-adopt-button" to="/login">
                         Sign in to apply
                     </Link>
+
                 )}
                 {applicationSubmitted && (
                     <p className="detail-application-success" role="status">
@@ -204,6 +277,28 @@ function AnimalDetails() {
                 {applicationError && !isApplicationOpen && (
                     <p className="detail-application-error" role="alert">{applicationError}</p>
                 )}
+                
+                {userId ? (
+                <button
+                    className={isFavorite ? "detail-favorite-button favorited" : "detail-favorite-button"}
+                    type="button"
+                    onClick={async () => {
+                        try {
+                            await FavoriteService.toggleFavorite(animal.animal_id);
+                            setIsFavorite(prev => !prev);
+                        }
+                        catch (error) {
+                            console.error("Failed to update favorite:", error);
+                        }
+                    }}
+                >
+                    ♥
+                </button>
+            ) : (
+                <Link className="detail-favorite-button" to="/login">
+                    Sign in to favorite
+                </Link>
+            )}
 
                 <div className='detail-bio'>
                     <h2>About {animal.Name}</h2>

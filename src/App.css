@@ -393,3 +393,55 @@ img {
 }
 
 
+/* Favorites checkbox group */
+.filter-group .favorites-filter {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+/* Checkbox appearance */
+.favorites-filter input[type="checkbox"] {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    margin: 0;
+    border: 2px solid #ccc;
+    border-radius: 5px;
+    background: white;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Checked state */
+.favorites-filter input[type="checkbox"]:checked {
+    background: #b94f3c;
+    border-color: #b94f3c;
+}
+
+/* Checkmark */
+.favorites-filter input[type="checkbox"]:checked::after {
+    content: "✓";
+    display: block;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 16px;
+}
+
+/* Hover */
+.favorites-filter input[type="checkbox"]:hover {
+    border-color: #b94f3c;
+}
+
+/* Keyboard accessibility */
+.favorites-filter input[type="checkbox"]:focus-visible {
+    outline: 2px solid #b94f3c;
+    outline-offset: 3px;
+}

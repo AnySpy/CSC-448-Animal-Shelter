@@ -8,10 +8,9 @@ Ethan Brown
 
 
 export interface Account {
-    account_id: number,     // ? `uuid`
-    first_name: string,     // ? `text`
-    last_name: string,      // ? `text`
-    date_of_birth: string,  // ? `date`
-    phone_number: string,   // ? `text`
-    role: string,           // ? `role`
+	account_id: string // UUID linking this profile to its Supabase Auth user.
+	first_name: string // First name stored in the account profile.
+	last_name: string // Last name stored in the account profile.
+	date_of_birth: string | null // Birth date, if the user has provided one.
+	roles: string[] // Role assignments stored separately in the roles table.
 }

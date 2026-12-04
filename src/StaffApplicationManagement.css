@@ -116,9 +116,27 @@ Ethan Brown
 	background: #fff;
 }
 
-.staff-application-row strong {
+.staff-application-main {
+	min-width: 0;
+	flex: 1;
+}
+
+.staff-application-status {
+	display: inline-flex;
+	margin-bottom: 5px;
+	padding: 3px 8px;
+	border-radius: 999px;
+	background: #f5f2ec;
 	color: var(--color-primary);
+	font-size: 0.75rem;
+	font-weight: 600;
 	text-transform: capitalize;
+}
+
+.staff-application-main h3 {
+	overflow-wrap: anywhere;
+	color: var(--color-primary);
+	font-size: 1rem;
 }
 
 .staff-application-row p {

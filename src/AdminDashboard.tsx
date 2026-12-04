@@ -7,21 +7,30 @@ Ethan Brown
 */
 
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type SubmitEvent } from 'react';
 import type { Animal, image, PendingImage } from './types/animal';
 import { AnimalService } from './services/animalService';
-// import { mockAnimals } from './data/mockAnimals';
 import type { Account } from './types/account';
 import { AccountService } from './services/accountService';
+import SearchAndFilter, { filterItemsBySearch, type SearchFilter } from './SearchAndFilter';
 
 import './AdminDashboard.css';
 
+// ? Placeholder admin dashboard to test the CMS. Feel free to change as necessary!
 
+type AdminDashboardProps = {
+    section?: 'all' | 'animals' | 'users';
+};
 
-function AdminDashboard() {
+// List the role values available in the user edit form.
+const assignableRoles = ['adopter', 'staff', 'manager', 'volunteer'];
+
+function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
     const [animals, setAnimals] = useState<Animal[]>([]);
     useEffect(() => 
     {
+        if (section === 'users') return;
+
         async function loadAnimals() {
             try{
                 const results = await AnimalService.getAllAnimals();
@@ -32,18 +41,180 @@ function AdminDashboard() {
         }
     
         loadAnimals();
-    }, [])
+    }, [section])
 
     // ? Local state so the form updates automatically when an update is sent.
     
+    // holds the animal action statuses for forms, inputs and filters
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
-    const [isAnimalsOpen, setIsAnimalsOpen] = useState(false);
+    const [isAnimalsOpen, setIsAnimalsOpen] = useState(section === 'animals');
+    const [animalSearch, setAnimalSearch] = useState('');
+    const [animalSpeciesFilter, setAnimalSpeciesFilter] = useState('');
+    const [animalStatusFilter, setAnimalStatusFilter] = useState('');
 
-    const [users, setUsers] = useState<Account[]>(AccountService.getAll());
-    const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+    // Holds database-backed user rows and request/action status for the User CMS.
+    const [users, setUsers] = useState<Account[]>([]);
+    const [usersLoading, setUsersLoading] = useState(false);
+    const [usersError, setUsersError] = useState('');
     const [editingUser, setEditingUser] = useState<Account | null>(null);
-    const [isUsersOpen, setIsUsersOpen] = useState(false);
+    const [userFirstName, setUserFirstName] = useState('');
+    const [userLastName, setUserLastName] = useState('');
+    const [userDateOfBirth, setUserDateOfBirth] = useState('');
+    const [userRole, setUserRole] = useState('');
+    const [savingUser, setSavingUser] = useState(false);
+    const [userActionError, setUserActionError] = useState('');
+    const [isUsersOpen, setIsUsersOpen] = useState(section === 'users');
+    const [userSearch, setUserSearch] = useState('');
+    const [userRoleFilter, setUserRoleFilter] = useState('');
+
+    // if the animal section is open then return don't run any of the code beneath
+    useEffect(() => {
+        if (section === 'animals') return
+
+        let active = true
+        setUsersLoading(true)
+        setUsersError('')
+        /**
+         * 
+         * @returns this loads the users from supabase
+         */
+        async function loadUsers() {
+            try {
+                const results = await AccountService.getAll()
+                // if you are loading the tab then fetch users from the db
+                if (active) setUsers(results)
+            } catch (error) {
+                // if you are not loading the tab then don't try to grab the users
+                if (!active) return
+                // set users to being empty and show the error message to the user
+                setUsers([])
+                setUsersError(
+                    error instanceof Error ? error.message : 'Unable to load users from the database.',
+                )
+            } finally {
+                // after everything is finished if the tab is being loaded then set setUsersLoading to false
+                if (active) setUsersLoading(false)
+            }
+        }
+
+        // need to have this when calling an async function from a useEffect
+        void loadUsers()
+        // set active to false
+        return () => {
+            active = false
+        }
+        // run useEffect each time the section is changed
+    }, [section])
+
+    /**
+     * 
+     * @param user the account type outlines what data each account holds
+     * @summary this function sets the data in the useStates to the users' data when editing
+     */
+    function openUserEditor(user: Account) {
+        setEditingUser(user)
+        setUserFirstName(user.first_name)
+        setUserLastName(user.last_name)
+        setUserDateOfBirth(user.date_of_birth?.slice(0, 10) ?? '')
+        setUserRole(user.roles.length === 1 ? user.roles[0] : '')
+        setUserActionError('')
+    }
+
+    /**
+     * @summary resets the editing states when the user closes the modal
+     * @returns nothing if the users' data is still saving
+     */
+    function closeUserEditor() {
+        if (savingUser) return
+        setEditingUser(null)
+        setUserFirstName('')
+        setUserLastName('')
+        setUserDateOfBirth('')
+        setUserRole('')
+        setUserActionError('')
+    }
+
+    // Save profile fields and replace the user's role with the single selected value.
+    /**
+     * 
+     * @param event form submission event
+     * @returns nothing if the user is not being edited
+     * @summary this takes over the initial form submission function and sends requests to the database if
+     *          something changed
+     */
+    async function handleUserSubmit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault()
+        if (!editingUser) return
+
+        setSavingUser(true)
+        setUserActionError('')
+
+        // Normalize the dropdown value before persisting it in the roles table. ? it should already be lowercased
+        const selectedRole = userRole.trim().toLowerCase()
+        // the reason why the dob is null is because we can't grab that data from google login so the user has to provide it on their profile page
+        const updatedProfile = {
+            first_name: userFirstName.trim(),
+            last_name: userLastName.trim(),
+            date_of_birth: userDateOfBirth || null,
+        }
+
+        // Save profile fields separately so profile errors are distinct from role errors.
+        try {
+            // wait for this function to finish before continuing 
+            await AccountService.updateProfile(editingUser.account_id, updatedProfile)
+
+            // Keep other rows unchanged and replace the edited user's profile fields.
+            setUsers((currentUsers) =>
+                // Create an updated list by checking each user.
+                currentUsers.map((currentUser) => {
+                    // Return users that do not match the edited user's ID without changes.
+                    if (currentUser.account_id !== editingUser.account_id) {
+                        return currentUser
+                    }
+
+                    // Merge the saved profile fields into the matching user.
+                    return { ...currentUser, ...updatedProfile }
+                }),
+            )
+        } catch (error) {
+            setUserActionError(
+                error instanceof Error ? error.message : 'Unable to update user profile.',
+            )
+            setSavingUser(false)
+            return
+        }
+
+        // Replace the role only after the profile update has succeeded.
+        try {
+            await AccountService.updateRole(editingUser.account_id, selectedRole)
+        } catch (error) {
+            const rolesError = error instanceof Error ? error.message : 'Unable to update user roles.'
+            setUserActionError(`Profile details were saved, but roles could not be updated: ${rolesError}`)
+
+            try {
+                setUsers(await AccountService.getAll())
+            } catch (refreshError) {
+                const refreshMessage = refreshError instanceof Error
+                    ? refreshError.message
+                    : 'Unable to refresh the user list.'
+                setUserActionError(
+                    `Profile details were saved, but roles could not be updated: ${rolesError} ${refreshMessage}`,
+                )
+            }
+            setSavingUser(false)
+            return
+        }
+        // if no errors occured then save the users account with the new role 
+        setUsers((currentUsers) => currentUsers.map((currentUser) =>
+            currentUser.account_id === editingUser.account_id
+                ? { ...currentUser, ...updatedProfile, roles: [selectedRole] }
+                : currentUser,
+        ))
+
+        closeUserEditor()
+        setSavingUser(false)
+    }
 
     // ? Creation states for animal form inputs
     const [name, setName] = useState('');
@@ -61,14 +232,6 @@ function AdminDashboard() {
     const [imgFiles, setImgFiles] = useState<PendingImage[]>([]) //empty list of files for when images need to be uploaded.
     const [deletedImages, setDeletedImages] = useState<image[]>([]);
 
-    // ? Creation states for user form inputs
-    const [first_name, setFirstName] = useState('');
-    const [last_name, setLastName] = useState('');
-    const [u_date_of_birth, setUDOB] = useState('');
-    const [phone_number, setPhoneNumber] = useState('');
-    const [role, setRole] = useState('');
-
-    //results the animal form to default values 
     const resetAnimalForm = () => {
         setName('');
         setSpecies('');
@@ -121,8 +284,8 @@ function AdminDashboard() {
         setIsAnimalModalOpen(false);
     }
 
-    // makes an animal variable and tries to submit to database
-    const handleAnimalSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+
+    const handleAnimalSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         try {
@@ -181,73 +344,61 @@ function AdminDashboard() {
         }
     };
 
-    const resetUserForm = () => {
-        setFirstName('');
-        setLastName('');
-        setUDOB('');
-        setPhoneNumber('');
-        setRole('');
-
-        setEditingUser(null);
-    }
-
-    const handleUserOpenCreate = () => {
-        resetUserForm();
-        setIsUserModalOpen(true);
-    }
-
-    const handleUserOpenEdit = (user: Account) => {
-        setEditingUser(user);
-        setFirstName(user.first_name);
-        setLastName(user.last_name);
-        setUDOB(user.date_of_birth);
-        setPhoneNumber(user.phone_number);
-        setRole(user.role);
-        setIsUserModalOpen(true);
-    }
-
-    const handleUserCloseModal = () => {
-        resetUserForm();
-        setIsUserModalOpen(false);
-    }
-
-    const handleUserSubmit = (e: React.SubmitEvent) => {
-        e.preventDefault();
-
-        if (editingUser) {
-            const updatedUser: Account = {
-                ...editingUser,
-                first_name: first_name,
-                last_name,
-                date_of_birth: u_date_of_birth,
-                phone_number,
-                role
-            };
-
-            const updatedList = AccountService.update(updatedUser);
-            setUsers(updatedList);
-        } else {
-            const newUser: Account = {
-                // ? Just a random ID generator
-                account_id: Date.now(),
-                first_name,
-                last_name,
-                date_of_birth: u_date_of_birth,
-                phone_number,
-                role
-            };
-
-            const updatedList = AccountService.add(newUser);
-            setUsers(updatedList);
-        }
-
-        handleUserCloseModal();
-    };
+    const animalSpeciesOptions = [...new Set(animals.map((animal) => animal.species).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right));
+    const animalStatusOptions = [...new Set(animals.map((animal) => animal.adoption_status).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right));
+    const userRoleOptions = [...new Set(users.flatMap((user) => user.roles))]
+        .sort((left, right) => left.localeCompare(right));
+    // Keep known role options and any existing role so the current assignment remains selectable.
+    const userRoleEditOptions = [...new Set([
+        ...assignableRoles,
+        ...(editingUser?.roles ?? []),
+    ])].sort((left, right) => left.localeCompare(right));
+    const animalFilters: SearchFilter<Animal>[] = [
+        {
+            id: 'species',
+            label: 'Filter animals by species',
+            allLabel: 'All species',
+            value: animalSpeciesFilter,
+            options: animalSpeciesOptions,
+            getValue: (animal) => animal.species,
+            onChange: setAnimalSpeciesFilter,
+        },
+        {
+            id: 'adoption-status',
+            label: 'Filter animals by adoption status',
+            allLabel: 'All adoption statuses',
+            value: animalStatusFilter,
+            options: animalStatusOptions,
+            getValue: (animal) => animal.adoption_status,
+            onChange: setAnimalStatusFilter,
+        },
+    ];
+    const userFilters: SearchFilter<Account>[] = [
+        {
+            id: 'role',
+            label: 'Filter users by role',
+            allLabel: 'All roles',
+            value: userRoleFilter,
+            options: userRoleOptions,
+            getValue: (user) => user.roles.join(' '),
+            onChange: setUserRoleFilter,
+        },
+    ];
+    const filteredAnimals = filterItemsBySearch(animals, animalSearch, (animal) => animal.Name, animalFilters);
+    const filteredUsers = filterItemsBySearch(
+        users,
+        userSearch,
+        (user) => `${user.first_name} ${user.last_name}`,
+        userFilters,
+    );
 
     return (
-        <div className="admin-container">
-            <h1>Shelter Management CMS</h1>
+        <div className={`admin-container${section === 'all' ? '' : ' account-cms-container'}`}>
+            {section === 'all' && <h1>Shelter Management CMS</h1>}
             
+            {section !== 'users' && <>
             { /* "Table" for managing animals */ }
             {/* Makes the basic collapsable list header*/}
             <div className='admin-section'>
@@ -258,7 +409,7 @@ function AdminDashboard() {
                         onClick={() => setIsAnimalsOpen(prev => !prev)}
                         aria-expanded={isAnimalsOpen}
                     >
-                        <span>Animals ({animals.length})</span>
+                        <span>Total Animals: {animals.length}</span>
                         <span className='toggle-indicator'>{isAnimalsOpen ? '^' : '>'}</span>
                     </button>
                     <button
@@ -274,34 +425,53 @@ function AdminDashboard() {
                 {/* when uncollapsed display the list */}
                 {isAnimalsOpen && (
                     <div className="animal-table">
-                        {animals.map(animal => (
-                            <div key={animal.animal_id} className="admin-row">
-                                <span>{animal.Name} ({animal.species})</span>
-                                <div>
-                                    <button onClick={() => handleAnimalOpenEdit(animal)}>
-                                        Edit
-                                    </button>
-                                    <button onClick={async () => {
-                                    try {
-                                        await AnimalService.delete(animal.animal_id);
-
-                                        const updatedList = await AnimalService.getAllAnimals();
-                                        setAnimals(updatedList);
-                                    } catch (error) {
-                                        console.error('Error deleting animal:', error);
-                                    }
-                                    }}>
-                                    Delete
-                                </button>
+                        <SearchAndFilter
+                            searchTerm={animalSearch}
+                            searchLabel="Search animals by name"
+                            searchPlaceholder="Search animal names"
+                            onSearchChange={setAnimalSearch}
+                            filters={animalFilters}
+                        />
+                        {filteredAnimals.length === 0 ? (
+                            <p className="admin-list-empty">No animals match your search and filters.</p>
+                        ) : (
+                            filteredAnimals.map((animal) => (
+                                <div key={animal.animal_id} className="admin-row">
+                                    {animal.primary_image && (
+                                        <img
+                                            className="animal-cms-card-image"
+                                            src={animal.primary_image}
+                                            alt={`Photo of ${animal.Name}`}
+                                            loading="lazy"
+                                        />
+                                    )}
+                                    <span>{animal.Name} ({animal.species})</span>
+                                    <div>
+                                        <button onClick={() => handleAnimalOpenEdit(animal)}>
+                                            Edit
+                                        </button>
+                                        <button onClick={async () => {
+                                            try {
+                                                await AnimalService.delete(animal.animal_id);
+                                                const updatedList = await AnimalService.getAllAnimals();
+                                                setAnimals(updatedList);
+                                            } catch (error) {
+                                                console.error('Error deleting animal:', error);
+                                            }
+                                        }}>
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 )}
-            
+            </>}
 
+            {section !== 'animals' && <>
             { /* "Table" for managing users */ }
-            {/* Makes the basic collapsable list header*/}
+            {/* Displays users and roles loaded from Supabase, with profile actions. */}
             <div className="admin-section">
                 <div className="admin-section-header">
                     <button
@@ -310,47 +480,58 @@ function AdminDashboard() {
                         onClick={() => setIsUsersOpen(prev => !prev)}
                         aria-expanded={isUsersOpen}
                     >
-                        <span>Users ({users.length})</span>
+                        <span>{usersLoading ? 'Loading users...' : `Total Users: ${users.length}`}</span>
                         <span className="toggle-indicator">{isUsersOpen ? '^' : '>'}</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className="section-add-btn"
-                        onClick={handleUserOpenCreate}
-                    >
-                        Add User
                     </button>
                 </div>
 
                 {/* when uncollapsed display the list */}
                 {isUsersOpen && (
                     <div className="user-table">
-                        {users.map(user => (
-                            <div key={user.account_id} className="admin-row">
-                                <span>{user.first_name} {user.last_name}</span>
-                                <div>
-                                    <button type="button" onClick={() => handleUserOpenEdit(user)}>
-                                        Edit
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const updatedList = AccountService.delete(user.account_id);
-                                            setUsers(updatedList);
-                                        }}
-                                    >
-                                        Delete
-                                    </button>
+                        <SearchAndFilter
+                            searchTerm={userSearch}
+                            searchLabel="Search users by name"
+                            searchPlaceholder="Search user names"
+                            onSearchChange={setUserSearch}
+                            filters={userFilters}
+                        />
+                        {usersLoading && (
+                            <p className="admin-list-empty" role="status">Loading users from the database...</p>
+                        )}
+                        {usersError && (
+                            <p className="admin-list-empty" role="alert">{usersError}</p>
+                        )}
+                        {userActionError && !editingUser && (
+                            <p className="admin-list-empty" role="alert">{userActionError}</p>
+                        )}
+                        {!usersLoading && !usersError && filteredUsers.length === 0 ? (
+                            <p className="admin-list-empty">No users match your search and filters.</p>
+                        ) : !usersLoading && !usersError && (
+                            filteredUsers.map((user) => (
+                                <div key={user.account_id} className="admin-row">
+                                    <div className="admin-user-details">
+                                        <span>
+                                            {[user.first_name, user.last_name].filter(Boolean).join(' ') || 'Unnamed user'}
+                                        </span>
+                                        <span className="admin-user-roles">
+                                            {user.roles.length > 0 ? user.roles.join(', ') : 'No roles assigned'}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <button type="button" onClick={() => openUserEditor(user)}>
+                                            Edit
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 )}
             </div>
+            </>}
 
             { /* Popup for adding animal */ }
-            {isAnimalModalOpen && (
+            {section !== 'users' && isAnimalModalOpen && (
                 <div className='modal-backdrop'>
                     <div className='modal-content'>
                         <h2>{editingAnimal ? 'Editing Animal' : 'Add New Animal'}</h2>
@@ -647,48 +828,59 @@ function AdminDashboard() {
                         </div>
                     )}      
                     
-            
-            { /* Popup for adding user */ }
-            {isUserModalOpen && (
-                <div className='modal-backdrop'>
-                    <div className='modal-content'>
-                        <h2>{editingUser ? 'Editing User' : 'Add New User'}</h2>
-                        <form onSubmit={handleUserSubmit} className='animal-form'>
+            {section !== 'animals' && editingUser && (
+                <div className="modal-backdrop">
+                    <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
+                        <h2 id="edit-user-title">Editing User</h2>
+                        {/* The form edits database profile fields and one role selection. */}
+                        <form className="animal-form" onSubmit={(event) => void handleUserSubmit(event)}>
+                            <label htmlFor="user-first-name">First name</label>
                             <input
-                                type='text'
-                                placeholder='first name'
-                                value={first_name}
-                                onChange={e => setFirstName(e.target.value)}
+                                id="user-first-name"
+                                type="text"
+                                value={userFirstName}
+                                onChange={(event) => setUserFirstName(event.target.value)}
+                                disabled={savingUser}
+                                required
                             />
+                            <label htmlFor="user-last-name">Last name</label>
                             <input
-                                type='text'
-                                placeholder='last name'
-                                value={last_name}
-                                onChange={e => setLastName(e.target.value)}
+                                id="user-last-name"
+                                type="text"
+                                value={userLastName}
+                                onChange={(event) => setUserLastName(event.target.value)}
+                                disabled={savingUser}
+                                required
                             />
+                            <label htmlFor="user-date-of-birth">Date of birth</label>
                             <input
-                                type='text'
-                                placeholder='date of birth'
-                                value={u_date_of_birth}
-                                onChange={e => setUDOB(e.target.value)}
+                                id="user-date-of-birth"
+                                type="date"
+                                value={userDateOfBirth}
+                                onChange={(event) => setUserDateOfBirth(event.target.value)}
+                                disabled={savingUser}
                             />
-                            <input
-                                type='text'
-                                placeholder='phone number'
-                                value={phone_number}
-                                onChange={e => setPhoneNumber(e.target.value)}
-                            />
-                            <input
-                                type='text'
-                                placeholder='role'
-                                value={role}
-                                onChange={e => setRole(e.target.value)}
-                            />
-                            <div className='modal-actions'>
-                                <button type='submit'>
-                                    {editingUser ? 'Update User' : 'Save User'}
+                            <label htmlFor="user-role">Role</label>
+                            <select
+                                id="user-role"
+                                value={userRole}
+                                onChange={(event) => setUserRole(event.target.value)}
+                                disabled={savingUser}
+                                required
+                            >
+                                <option value="" disabled>Select a role</option>
+                                {userRoleEditOptions.map((role) => (
+                                    <option key={role} value={role}>{role}</option>
+                                ))}
+                            </select>
+                            {userActionError && (
+                                <p className="admin-list-empty" role="alert">{userActionError}</p>
+                            )}
+                            <div className="modal-actions">
+                                <button type="submit" disabled={savingUser}>
+                                    {savingUser ? 'Saving...' : 'Update User'}
                                 </button>
-                                <button type='button' onClick={handleUserCloseModal}>
+                                <button type="button" onClick={closeUserEditor} disabled={savingUser}>
                                     Cancel
                                 </button>
                             </div>
@@ -696,6 +888,7 @@ function AdminDashboard() {
                     </div>
                 </div>
             )}
+
         </div>
     )
 }

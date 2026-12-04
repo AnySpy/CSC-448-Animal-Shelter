@@ -14,6 +14,19 @@ import {supabase} from "../lib/supabase";
 
 let sp = supabase
 
+/**
+ * @summary Converts an animal image storage path into a public URL.
+ * @param path Image path in Supabase storage.
+ * @returns A public image URL, or null when no path is provided.
+ */
+function getAnimalImageUrl(path: string | null | undefined): string | null {
+    if (!path) return null;
+
+    return supabase.storage
+        .from('animal_images')
+        .getPublicUrl(path).data.publicUrl;
+}
+
 export const AnimalService = {
     // Retrieves all entries in the cards view of the data base
     // Function is Asynchronous due to processing delays from supabase and returns the promise of an animalCard list
@@ -43,61 +56,44 @@ export const AnimalService = {
         //this map asks superbase to provide the urls of the specified images
         const animalsWithImages = data.map(animal => ({
             ...animal,
-            primary_image: animal.primary_image
-            ? supabase.storage
-                .from('animal_images')
-                .getPublicUrl(animal.primary_image).data.publicUrl
-            : null
+            primary_image: getAnimalImageUrl(animal.primary_image)
         }));
 
         return animalsWithImages
     },
 
-    // Retrieves all entries in the details view of the data base
-    // Function is Asynchronous due to processing delays from supabase and returns the promise of an animalCard list
-    /*
-    SCEMA: 
-        animal_id       int
-        name            string
-        species         string
-        breed           string
-        date_of_Birth   date on server string in react
-        sex             string
-        arrival_date    date on server string in react
-        biography       string
-        care_level      number
-        care_needs      string
-        vaccinated      bool
-        spay_neuter     bool
-        size            string
-        age             int
-        images [] (url)     string
-        dob_estimated       bool
-        adoptions_status    string
-    */
+     /**
+      * @summary Fetches complete animal records with public primary image URLs.
+      * @returns The available animal records.
+      */
      async getAllAnimals(): Promise<Animal[]> {
         const {data, error} = await sp
         .from('animal_details_view')
         .select('*')
         
         if(error) throw error;
-        //the view stores only a part of the url for any given image
-        //such effectively /id/a;lkjdfaskfjfilename.jpg
-        //this map asks superbase to provide the urls of the specified images
-       const animalsWithImages = data.map(animal => ({
-            ...animal,
-            Name: animal.name,
-            primary_image: animal.primary_image
-            ? supabase.storage
-                .from('animal_images')
-                .getPublicUrl(animal.primary_image).data.publicUrl
-            : null
-        }));
+
+       const animalsWithImages = data.map(animal => {
+            const primaryImagePath =
+                animal.images?.find((animalImage: image) => animalImage.primary)?.path ??
+                animal.images?.[0]?.path ??
+                animal.primary_image;
+
+            return {
+                ...animal,
+                Name: animal.name,
+                primary_image: getAnimalImageUrl(primaryImagePath)
+            };
+        });
 
         return animalsWithImages
     },
 
-    //fetches an animal details row based on ID for the purposes of the Details page
+    /**
+     * @summary Fetches a single animal and normalizes its image URLs.
+     * @param id Animal identifier.
+     * @returns The animal record, or null when it cannot be retrieved.
+     */
     async getById(id: number): Promise<Animal | null> {
         const {data, error} = await sp
         .from('animal_details_view')
@@ -113,16 +109,18 @@ export const AnimalService = {
             ...animal,
             images: animal.images.map(image => ({
                 ...image,
-                path: supabase.storage
-                .from('animal_images')
-                .getPublicUrl(image.path).data.publicUrl
+                path: getAnimalImageUrl(image.path) ?? image.path
             }))
         };
         return animalWithImages
     },
 
-    //deletes an entry from the database
-    async delete(id: number): Promise<void> {
+   /**
+    * @summary Deletes an animal record.
+    * @param id Animal identifier.
+    * @returns A promise that resolves after the animal is deleted.
+    */
+   async delete(id: number): Promise<void> {
     const { error } = await sp
         .from('animal')
         .delete()
@@ -164,7 +162,11 @@ export const AnimalService = {
         return result;
     },
 
-    //create a new animal object and add it to the databse
+    /**
+     * @summary Updates an existing animal record.
+     * @param updatedAnimal Animal fields and identifier to update.
+     * @returns A promise that resolves after the animal is updated.
+     */
     async update(updatedAnimal: Animal): Promise<void> {
         const { error } = await sp
             .from('animal')
@@ -186,7 +188,13 @@ export const AnimalService = {
         if (error) throw error;
     },
 
-    //add an image to storage and builds the animal_images table entry
+    /**
+     * @summary Uploads an animal image and creates its database record.
+     * @param animalId Animal identifier.
+     * @param pendingImage Image file and metadata to upload.
+     * @param sequence Display sequence for the image.
+     * @returns The newly created image database record.
+     */
     async uploadImage(animalId: number,pendingImage: PendingImage,sequence: number) {
     // Generate a unique filename
     const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`; // random str appends the file name to ensure non-duplicates
@@ -223,7 +231,11 @@ export const AnimalService = {
     return data;
 },
 
-//removes from storage and database
+/**
+ * @summary Deletes an animal image from storage and the database.
+ * @param img Animal image record to delete.
+ * @returns A promise that resolves after both image records are deleted.
+ */
 async deleteImage(img: image) {
     // Delete physical file
     const { error: storageError } = await sp.storage

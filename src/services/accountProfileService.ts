@@ -16,6 +16,11 @@ export interface AccountProfileUpdate {
 	date_of_birth: string | null
 }
 
+/**
+ * @summary Creates or restores an account profile from authentication metadata.
+ * @param user Authenticated Supabase user.
+ * @returns A promise that resolves after the profile is restored.
+ */
 export async function ensureAccountProfile(user: User): Promise<void> {
 	const metadata = user.user_metadata
 	const fullName =
@@ -45,6 +50,12 @@ export async function ensureAccountProfile(user: User): Promise<void> {
 	if (error) throw new Error(`Unable to restore account profile: ${error.message}`)
 }
 
+/**
+ * @summary Updates an account profile record.
+ * @param accountId Account identifier.
+ * @param updatedData Account profile fields to update.
+ * @returns A promise that resolves after the profile is updated.
+ */
 export async function updateAccountProfile(
 	accountId: string,
 	updatedData: AccountProfileUpdate,

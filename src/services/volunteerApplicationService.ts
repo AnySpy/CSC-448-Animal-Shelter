@@ -23,6 +23,10 @@ export interface NewVolunteerApplication {
 	decision_date: string | null
 }
 
+/**
+ * @summary Fetches all volunteer applications.
+ * @returns Volunteer applications ordered by submission date.
+ */
 export async function fetchVolunteerApplications(): Promise<VolunteerApplication[]> {
 	const { data, error } = await supabase
 		.from('volunteer_application')
@@ -39,6 +43,11 @@ export async function fetchVolunteerApplications(): Promise<VolunteerApplication
 	}))
 }
 
+/**
+ * @summary Fetches a volunteer application for a specific applicant.
+ * @param applicantId Applicant account identifier.
+ * @returns The applicant's volunteer application, or null when none exists.
+ */
 export async function fetchVolunteerApplication(
 	applicantId: string,
 ): Promise<VolunteerApplication | null> {
@@ -59,6 +68,11 @@ export async function fetchVolunteerApplication(
 	}
 }
 
+/**
+ * @summary Creates a new volunteer application.
+ * @param application Volunteer application data to insert.
+ * @returns A promise that resolves after the application is created.
+ */
 export async function createVolunteerApplication(
 	application: NewVolunteerApplication,
 ): Promise<void> {
@@ -67,6 +81,12 @@ export async function createVolunteerApplication(
 	if (error) throw new Error(`Unable to create volunteer application: ${error.message}`)
 }
 
+/**
+ * @summary Updates an existing volunteer application.
+ * @param applicantId Applicant account identifier.
+ * @param application Volunteer application fields to update.
+ * @returns A promise that resolves after the application is updated.
+ */
 export async function updateVolunteerApplication(
 	applicantId: string,
 	application: Omit<NewVolunteerApplication, 'applicant_id'>,
@@ -82,6 +102,11 @@ export async function updateVolunteerApplication(
 	if (!data) throw new Error('No matching volunteer application was updated.')
 }
 
+/**
+ * @summary Deletes all volunteer applications for an applicant.
+ * @param applicantId Applicant account identifier.
+ * @returns A promise that resolves after the applications are deleted.
+ */
 export async function deleteVolunteerApplication(applicantId: string): Promise<void> {
 	const { error, count } = await supabase
 		.from('volunteer_application')

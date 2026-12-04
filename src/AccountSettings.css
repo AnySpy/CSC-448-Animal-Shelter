@@ -20,6 +20,13 @@ Ethan Brown
     margin: 0 auto;
 }
 
+.admin-container.account-cms-container {
+    max-width: none;
+    margin: 0;
+    padding: 24px 0 0;
+    background: transparent;
+}
+
 .account-profile-header {
     display: flex;
     align-items: flex-start;
@@ -386,6 +393,19 @@ Ethan Brown
     gap: 16px;
     color: inherit;
     text-decoration: none;
+}
+
+.account-favorite-card-link {
+    justify-content: flex-start;
+}
+
+.account-favorite-image {
+    width: 88px;
+    height: 88px;
+    flex: 0 0 88px;
+    border-radius: 5px;
+    background: #f5f2ec;
+    object-fit: cover;
 }
 
 .account-application-card-link:focus-visible,

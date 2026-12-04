@@ -40,6 +40,7 @@ export interface Animal {
     size: string;               // ? `size`
     adoption_status: string;    // ? `adoption_status`
     images: image[]; //array of urls to images. 
+    primary_image?: string | null;
 }
 
 export interface AnimalCard {

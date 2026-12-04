@@ -206,13 +206,17 @@ function AnimalDetails() {
     //on first load of page check if favorite
     useEffect(() => {
         async function checkFavorite() {
-            try {
-                const result = await FavoriteService.getIsFavorite(animal.animal_id); //try as animal may be null. 
-                setIsFavorite(result);
+            if(animal != null)
+            {
+                try {
+                    const result = await FavoriteService.getIsFavorite(animal.animal_id); //try as animal may be null. 
+                    setIsFavorite(result);
+                }
+                catch (error) {
+                    console.error("Failed to check favorite:", error);
+                }
             }
-            catch (error) {
-                console.error("Failed to check favorite:", error);
-            }
+            
         }
 
         if (userId && animal) {

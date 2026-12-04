@@ -7,6 +7,12 @@ export interface AdopterInfoUpdate {
 	pet_experience: string
 }
 
+/**
+ * @summary Creates or updates an adopter information record.
+ * @param adopterId Adopter account identifier.
+ * @param updatedData Adopter preferences and profile information.
+ * @returns A promise that resolves after the adopter information is saved.
+ */
 export async function saveAdopterInfo(
 	adopterId: string,
 	updatedData: AdopterInfoUpdate,

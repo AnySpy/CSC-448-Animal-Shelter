@@ -5,6 +5,11 @@ import {supabase} from "../lib/supabase";
 
 let sp = supabase
 
+/**
+ * @summary Converts an animal image storage path into a public URL.
+ * @param path Image path in Supabase storage.
+ * @returns A public image URL, or null when no path is provided.
+ */
 function getAnimalImageUrl(path: string | null | undefined): string | null {
     if (!path) return null;
 
@@ -14,6 +19,10 @@ function getAnimalImageUrl(path: string | null | undefined): string | null {
 }
 
 export const AnimalService = {
+    /**
+     * @summary Fetches animal card records with public primary image URLs.
+     * @returns The available animal cards.
+     */
     async getAllCards(): Promise<AnimalCard[]> {
         const {data, error} = await sp
         .from('animal_card_view')
@@ -29,6 +38,10 @@ export const AnimalService = {
         return animalsWithImages
     },
 
+     /**
+      * @summary Fetches complete animal records with public primary image URLs.
+      * @returns The available animal records.
+      */
      async getAllAnimals(): Promise<Animal[]> {
         const {data, error} = await sp
         .from('animal_details_view')
@@ -38,7 +51,7 @@ export const AnimalService = {
 
        const animalsWithImages = data.map(animal => {
             const primaryImagePath =
-                animal.images?.find((image) => image.primary)?.path ??
+                animal.images?.find((animalImage: image) => animalImage.primary)?.path ??
                 animal.images?.[0]?.path ??
                 animal.primary_image;
 
@@ -52,6 +65,11 @@ export const AnimalService = {
         return animalsWithImages
     },
 
+    /**
+     * @summary Fetches a single animal and normalizes its image URLs.
+     * @param id Animal identifier.
+     * @returns The animal record, or null when it cannot be retrieved.
+     */
     async getById(id: number): Promise<Animal | null> {
         const {data, error} = await sp
         .from('animal_details_view')
@@ -74,6 +92,11 @@ export const AnimalService = {
         return animalWithImages
     },
 
+   /**
+    * @summary Deletes an animal record.
+    * @param id Animal identifier.
+    * @returns A promise that resolves after the animal is deleted.
+    */
    async delete(id: number): Promise<void> {
     const { error } = await sp
         .from('animal')
@@ -83,6 +106,11 @@ export const AnimalService = {
     if (error) throw error;
     },
 
+    /**
+     * @summary Creates a new animal record.
+     * @param newAnimal Animal data without an identifier or image collection.
+     * @returns The newly created animal record.
+     */
     async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<Animal> {
     const {data, error } = await sp
         .from('animal')
@@ -109,6 +137,11 @@ export const AnimalService = {
         return result;
     },
 
+    /**
+     * @summary Updates an existing animal record.
+     * @param updatedAnimal Animal fields and identifier to update.
+     * @returns A promise that resolves after the animal is updated.
+     */
     async update(updatedAnimal: Animal): Promise<void> {
         const { error } = await sp
             .from('animal')
@@ -130,6 +163,13 @@ export const AnimalService = {
         if (error) throw error;
     },
 
+    /**
+     * @summary Uploads an animal image and creates its database record.
+     * @param animalId Animal identifier.
+     * @param pendingImage Image file and metadata to upload.
+     * @param sequence Display sequence for the image.
+     * @returns The newly created image database record.
+     */
     async uploadImage(animalId: number,pendingImage: PendingImage,sequence: number) {
     // Generate a unique filename
     const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`;
@@ -166,6 +206,11 @@ export const AnimalService = {
     return data;
 },
 
+/**
+ * @summary Deletes an animal image from storage and the database.
+ * @param img Animal image record to delete.
+ * @returns A promise that resolves after both image records are deleted.
+ */
 async deleteImage(img: image) {
     // Delete physical file
     const { error: storageError } = await sp.storage

@@ -386,6 +386,19 @@
     text-decoration: none;
 }
 
+.account-favorite-card-link {
+    justify-content: flex-start;
+}
+
+.account-favorite-image {
+    width: 88px;
+    height: 88px;
+    flex: 0 0 88px;
+    border-radius: 5px;
+    background: #f5f2ec;
+    object-fit: cover;
+}
+
 .account-application-card-link:focus-visible,
 .account-application-delete:focus-visible {
     outline: 3px solid rgb(185 79 60 / 25%);

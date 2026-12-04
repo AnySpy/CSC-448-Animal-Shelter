@@ -13,7 +13,11 @@ import { fetchVolunteerApplication, type VolunteerApplication } from './services
 import type { Animal } from './types/animal'
 import './AccountSettings.css'
 
-// ? get account name from the useAuth
+/**
+ * @summary Gets the account name from the authenticated user's metadata.
+ * @param user Authenticated Supabase user.
+ * @returns The first available full, display, or given name.
+ */
 function getAccountName(user: User): string {
 	const metadata = user.user_metadata as
 		| { full_name?: string; name?: string; given_name?: string }
@@ -22,7 +26,11 @@ function getAccountName(user: User): string {
 	return metadata?.full_name?.trim() || metadata?.name?.trim() || metadata?.given_name?.trim() || ''
 }
 
-// get the first and last name from the full name
+/**
+ * @summary Splits a full name into first and last name values.
+ * @param name Full name to split.
+ * @returns The separated first and last name parts.
+ */
 function getNameParts(name: string): { firstName: string; lastName: string } {
 	// get rid of any white space
 	const trimmedName = name.trim()
@@ -36,7 +44,11 @@ function getNameParts(name: string): { firstName: string; lastName: string } {
 
     return { firstName, lastName }
 }
-// get avatar url if google is used or make a bubble with the first letters from first last name
+/**
+ * @summary Gets the user's avatar URL from their authentication metadata.
+ * @param user Authenticated Supabase user.
+ * @returns The avatar or picture URL when available.
+ */
 function getAvatarUrl(user: User): string | undefined {
 	const metadata = user.user_metadata as
 		| { avatar_url?: string; picture?: string }
@@ -46,7 +58,11 @@ function getAvatarUrl(user: User): string | undefined {
 	{/** NOTE: need to implement making a image of the first letters from the first last name */}
 }
 
-// registration date
+/**
+ * @summary Formats the account creation date as a month and year.
+ * @param createdAt Account creation timestamp.
+ * @returns The formatted joined date, or an empty string for invalid dates.
+ */
 function formatJoinedDate(createdAt: string): string {
 	const date = new Date(createdAt)
 	if (Number.isNaN(date.getTime())) return ''
@@ -57,7 +73,11 @@ function formatJoinedDate(createdAt: string): string {
 	}).format(date)
 }
 
-// could get rid of this function since the data is coming from db now
+/**
+ * @summary Gets the profile description from user metadata.
+ * @param user Authenticated Supabase user.
+ * @returns The user's profile description or a default description.
+ */
 function getProfileDescription(user: User): string {
 	const metadata = user.user_metadata as
 		| { bio?: string; description?: string }
@@ -81,21 +101,50 @@ interface AdoptionApplicationCard {
 	animalError: string
 }
 
+// Holds each favorite ID with its loaded animal details or item-level error.
+interface FavoriteAnimalCard {
+	animalId: number
+	animal: Animal | null
+	error: string
+}
+
+/**
+ * @summary Gets a string value from a profile row.
+ * @param info Profile row loaded from Supabase.
+ * @param key Profile field name.
+ * @returns The string value or an empty string.
+ */
 function getProfileString(info: ProfileRow, key: string): string {
 	const value = info[key]
 	return typeof value === 'string' ? value : ''
 }
 
+/**
+ * @summary Returns a loading placeholder or a user-facing fallback value.
+ * @param value Profile value to display.
+ * @param isLoading Whether the profile data is still loading.
+ * @returns The loading text, provided value, or a not-provided message.
+ */
 function getDisplayValue(value: string, isLoading: boolean): string {
 	if (isLoading) return 'Loading...'
 	return value.trim() || 'Not provided'
 }
 
+/**
+ * @summary Formats an application timestamp for display.
+ * @param value Timestamp string.
+ * @returns The localized date and time, or a not-available message.
+ */
 function formatApplicationDateTime(value: string): string {
 	const date = new Date(value)
 	return Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleString()
 }
 
+/**
+ * @summary Formats an application decision date or pending status.
+ * @param value Decision date string.
+ * @returns The localized date, pending status, or original value.
+ */
 function formatApplicationDate(value: string | null): string {
 	if (!value) return 'Pending'
 
@@ -103,6 +152,12 @@ function formatApplicationDate(value: string | null): string {
 	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
 
+/**
+ * @summary Extracts a readable error message.
+ * @param error Unknown error value.
+ * @param fallback Message to use when no error message is available.
+ * @returns A displayable error message.
+ */
 function getErrorMessage(error: unknown, fallback: string): string {
 	if (error instanceof Error) return error.message
 	if (
@@ -115,7 +170,11 @@ function getErrorMessage(error: unknown, fallback: string): string {
 	}
 	return fallback
 }
-// this function handles sending the user to the correct location if userId can't be found ask to login
+
+/**
+ * @summary Resolves authentication state and renders account settings for a logged-in user.
+ * @returns The account settings page or a redirect to the login page.
+ */
 function AccountSettings() {
 	const { user, userId, loading } = useAuth()
 
@@ -130,11 +189,11 @@ function AccountSettings() {
 	return <AccountSettingsContent key={userId} user={user} userId={userId} />
 }
 
-// this is the main function read for the account settings page
-// ? rename this to be more commonly called the user page or somthing like that
 /**
- * 
- * @returns the HTML for the user page
+ * @summary Renders and manages the account settings and application content.
+ * @param user Authenticated Supabase user.
+ * @param userId Account identifier.
+ * @returns The account settings page markup.
  */
 function AccountSettingsContent({ user, userId }: { user: User; userId: string }) {
 	// user data use states
@@ -155,7 +214,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	// these are the tabs available to edit within the user profile
 	// ! user will be able to see the separate tabs on the dev console. Since this is just a class project we don't need to worry about that much security to hide this
 	const [activeTab, setActiveTab] = useState<
-		'activity' | 'manage-adoption' | 'manage-volunteer' | 'volunteer-status' | 'animal-cms' | 'user-cms'
+		'activity' | 'favorites' | 'manage-adoption' | 'manage-volunteer' | 'volunteer-status' | 'animal-cms' | 'user-cms'
 	>('activity')
 
 	// use states to manage if the user can see higher role tabs
@@ -176,6 +235,10 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	const [applicationsError, setApplicationsError] = useState('')
 	const [applicationActionError, setApplicationActionError] = useState('')
 	const [deletingAnimalId, setDeletingAnimalId] = useState<number | null>(null)
+	// Stores the animals favorited by this account and the tab's loading state.
+	const [favoriteAnimals, setFavoriteAnimals] = useState<FavoriteAnimalCard[]>([])
+	const [favoriteAnimalsLoading, setFavoriteAnimalsLoading] = useState(false)
+	const [favoriteAnimalsError, setFavoriteAnimalsError] = useState('')
 	const [volunteerApplication, setVolunteerApplication] = useState<VolunteerApplication | null>(null)
 	const [volunteerApplicationLoading, setVolunteerApplicationLoading] = useState(false)
 	const [volunteerApplicationError, setVolunteerApplicationError] = useState('')
@@ -187,8 +250,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		let active = true
 
 		/**
-		 * 
-		 * @summary set up use states with the users info
+		 * @summary Loads the user's account, role, and adopter information.
 		 */
 		async function fetchAdopterInfo() {
 			// reset data 
@@ -224,6 +286,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 						setCanManageApplications(roles.some((role) =>
 							role === 'staff' || role === 'manager',
 						))
+						// NOTE: change before pushing to prod there is no role named admin
 						setCanManageCms(roles.some((role) =>
 							role === 'admin' || role === 'manager',
 						))
@@ -306,8 +369,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		let active = true
 
 		/**
-		 * 
-		 * @summary grabs applications from the db
+		 * @summary Loads the user's adoption applications and animal details.
 		 */
 		async function loadApplications() {
 			setApplicationsLoading(true)
@@ -349,6 +411,78 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		// run this fucntion each time activeTab or userId is changed
 	}, [activeTab, userId])
 
+	// Load saved animals only while the Favorites tab is selected.
+	useEffect(() => {
+		if (activeTab !== 'favorites') return
+
+		let active = true
+		// Clear stale results before loading the current account's favorites.
+		setFavoriteAnimalsLoading(true)
+		setFavoriteAnimalsError('')
+		setFavoriteAnimals([])
+
+		/**
+		 * @summary Loads favorited animal IDs and their animal details for this account.
+		 */
+		async function loadFavoriteAnimals() {
+			try {
+				// Look up the animal IDs saved for the signed-in account.
+				const { data, error } = await supabase
+					.from('favorites')
+					.select('animal_id')
+					.eq('account_id', userId)
+
+				if (error) throw error
+
+				// Reject malformed IDs rather than requesting an invalid animal.
+				const animalIds = (data ?? []).map((row: { animal_id: unknown }) => {
+					const rawId = row.animal_id
+					const id = typeof rawId === 'number'
+						? rawId
+						: typeof rawId === 'string' && rawId.trim()
+							? Number(rawId)
+							: Number.NaN
+					if (!Number.isSafeInteger(id)) {
+						throw new Error('Favorites include an invalid animal identifier.')
+					}
+					return id
+				})
+
+				// Fetch each animal independently so one missing record does not hide others.
+				const cards = await Promise.all(animalIds.map(async (animalId) => {
+					try {
+						const animal = await AnimalService.getById(animalId)
+						return {
+							animalId,
+							animal,
+							error: animal ? '' : 'This favorited animal is no longer available.',
+						}
+					} catch (error) {
+						return {
+							animalId,
+							animal: null,
+							error: getErrorMessage(error, 'Unable to load animal details.'),
+						}
+					}
+				}))
+
+				if (active) setFavoriteAnimals(cards)
+			} catch (error) {
+				if (!active) return
+				setFavoriteAnimals([])
+				setFavoriteAnimalsError(getErrorMessage(error, 'Unable to load your favorite animals.'))
+			} finally {
+				if (active) setFavoriteAnimalsLoading(false)
+			}
+		}
+
+		void loadFavoriteAnimals()
+
+		return () => {
+			active = false
+		}
+	}, [activeTab, userId])
+
 	useEffect(() => {
 		// if not on volunteer-status tab or user doesn't have permission to view vonlunteer status 
 		if (activeTab !== 'volunteer-status' || !canViewVolunteerStatus) return
@@ -361,7 +495,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 		setVolunteerApplication(null)
 
 		/**
-		 * @summary this function tries to find the volunteer application data on activeTab, canViewVolunteerStatus, or userId change
+		 * @summary Loads the user's volunteer application while the volunteer status tab is active.
 		 */
 		async function loadVolunteerApplication() {
 			try {
@@ -388,9 +522,8 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	}, [activeTab, canViewVolunteerStatus, userId])
 
 	/**
-	 * @summary handles sending requests to the supabase from all forms
-	 * @param event submit event from a form
-	 * 
+	 * @summary Saves profile, adopter, and authentication account updates.
+	 * @param event Submitted account settings form event.
 	 */
 	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
 		// stop defualt action for forms
@@ -472,8 +605,8 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 	}
 
 	/**
-	 * @summary this function deletes an application from the supabase
-	 * @param application adoption application type
+	 * @summary Deletes an adoption application from Supabase.
+	 * @param application Adoption application to remove.
 	 */
 	async function handleDeleteApplication(application: AdoptionApplication) {
 		setDeletingAnimalId(application.animal_id)
@@ -509,7 +642,6 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 								<img src={getAvatarUrl(user)} alt="" />
 							) : (
 								<svg viewBox="0 0 24 24" aria-hidden="true">
-									{/** style for the svg NOTE: edit this before submission */}
 									<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z" />
 								</svg>
 							)}
@@ -533,6 +665,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							</p>
 						</div>
 					</div>
+					{/** edit button for profile info */}
 					<button
 						className="account-settings-edit"
 						type="button"
@@ -542,12 +675,13 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							setNotice('')
 						}}
 					>
-						{isEditing ? 'Done' : 'Edit Profile & Settings'}
+						{isEditing ? 'Done' : 'Edit Profile'}
 					</button>
 				</header>
 
 				<p className="account-profile-description">{getProfileDescription(user)}</p>
 
+				{/** if not editing then show the info as divs */}
 				{!isEditing && (
 					<section className="account-profile-details" aria-labelledby="account-profile-details-title">
 						<h2 id="account-profile-details-title">Profile information</h2>
@@ -587,7 +721,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 						</dl>
 					</section>
 				)}
-
+				{/** if the user is editing their info show the input for each field */}
 				{isEditing && (
 					<div className="account-settings-editor">
 						<h2>Profile & account settings</h2>
@@ -681,6 +815,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 								/>
 							</div>
 							<button className="account-settings-submit" type="submit" disabled={submitting}>
+								{/** if the user is submitting the form show Saving... update */}
 								{submitting ? 'Saving...' : 'Save changes'}
 							</button>
 						</form>
@@ -688,6 +823,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					</div>
 				)}
 
+				{/** this is the tab section of the user profile */}
 				<div className="account-settings-tabs" role="group" aria-label="Account content">
 					<button
 						type="button"
@@ -697,6 +833,16 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 					>
 						Adoption activity
 					</button>
+					{/* Opens the current account's saved-animal list. */}
+					<button
+						type="button"
+						className={activeTab === 'favorites' ? 'is-active' : ''}
+						aria-pressed={activeTab === 'favorites'}
+						onClick={() => setActiveTab('favorites')}
+					>
+						Favorites
+					</button>
+					{/** if the user is able show the button to switch tabs to the manage adoption tab */}
 					{canManageApplications && (
 						<>
 							<button
@@ -717,6 +863,7 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 							</button>
 						</>
 					)}
+					{/** if the user is able, show the button to switch tabs to the volunteerstatus tab */}
 					{canViewVolunteerStatus && (
 						<button
 							type="button"
@@ -818,6 +965,68 @@ function AccountSettingsContent({ user, userId }: { user: User; userId: string }
 								</div>
 							</article>
 						)}
+					</section>
+				) : activeTab === 'favorites' ? (
+					<section className="account-applications" aria-label="Favorite animals">
+						{/* Shows loading, error, empty, and saved-animal states for Favorites. */}
+						{favoriteAnimalsLoading && (
+							<p className="account-applications-message" role="status">
+								Loading your favorite animals...
+							</p>
+						)}
+						{favoriteAnimalsError && (
+							<p className="account-applications-message has-error" role="alert">
+								{favoriteAnimalsError}
+							</p>
+						)}
+						{!favoriteAnimalsLoading && !favoriteAnimalsError && favoriteAnimals.length === 0 && (
+							<div className="account-settings-empty-state">
+								<h2>No favorite animals yet</h2>
+								<p>Animals you favorite will appear here.</p>
+								<Link to="/">Browse animals</Link>
+							</div>
+						)}
+						<div className="account-application-list">
+							{favoriteAnimals.map(({ animalId, animal, error }) => {
+								const imagePath = animal?.images?.find((item) => item.primary)?.path
+									?? animal?.images?.[0]?.path
+									?? animal?.primary_image
+
+								return (
+									<article className="account-application-card" key={animalId}>
+										{animal ? (
+											<Link
+												className="account-application-card-link account-favorite-card-link"
+												to={`/animals/${animal.animal_id}`}
+											>
+												{imagePath && (
+													<img
+														className="account-favorite-image"
+														src={imagePath}
+														alt={`${animal.Name}${animal.breed ? `, ${animal.breed}` : ''}`}
+													/>
+												)}
+												<div className="account-application-card-main">
+													<span className="account-application-status">
+														{animal.adoption_status || 'Status unavailable'}
+													</span>
+													<h2>{animal.Name}</h2>
+													<p>{[animal.species, animal.breed].filter(Boolean).join(' · ')}</p>
+												</div>
+												<span className="account-application-view-link">
+													View animal <span aria-hidden="true">→</span>
+												</span>
+											</Link>
+										) : (
+											<div className="account-application-card-main">
+												<h2>Favorite animal unavailable</h2>
+												<p className="account-application-animal-error">{error}</p>
+											</div>
+										)}
+									</article>
+								)
+							})}
+						</div>
 					</section>
 				) : activeTab === 'activity' ? (
 					<section className="account-applications" aria-label="Adoption applications">

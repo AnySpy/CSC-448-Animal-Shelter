@@ -77,6 +77,20 @@
     font-weight: 600;
 }
 
+.admin-row .admin-user-roles {
+    color: #656d76;
+    font-size: 0.875rem;
+    font-weight: 400;
+    text-align: right;
+}
+
+.admin-user-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 4px !important;
+}
+
 .animal-cms-card-image {
     width: 76px;
     height: 76px;

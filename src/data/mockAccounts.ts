@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import type { Account } from "../types/account";
 
 export const mockAccounts: Account[] = [

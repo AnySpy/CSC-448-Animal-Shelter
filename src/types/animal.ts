@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 // ? Temporary type until the DB is ready to be hooked up (˵◝ ⩊  ◜˵マ
 
 export interface image {

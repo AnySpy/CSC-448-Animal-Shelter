@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 export interface Account {
     account_id: number,     // ? `uuid`
     first_name: string,     // ? `text`

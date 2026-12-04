@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import React, { useState, useEffect } from 'react';
 import type { Animal, image, PendingImage } from './types/animal';
 import { AnimalService } from './services/animalService';

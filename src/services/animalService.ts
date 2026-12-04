@@ -6,13 +6,32 @@ import {supabase} from "../lib/supabase";
 let sp = supabase
 
 export const AnimalService = {
+    // Retrieves all entries in the cards view of the data base
+    // Function is Asynchronous due to processing delays from supabase and returns the promise of an animalCard list
+    /*
+    SCEMA: 
+        animal_id       int
+        name            string
+        species         string
+        breed           string
+        sex             string
+        biography       string
+        size            string
+        age             int
+        primary_image (url)     string
+        adoptions_status        string
+    */
     async getAllCards(): Promise<AnimalCard[]> {
+        //basic select query
         const {data, error} = await sp
         .from('animal_card_view')
         .select('*')
 
         if(error) throw error;
 
+        //the view stores only a part of the url for any given image
+        //such effectively /id/a;lkjdfaskfjfilename.jpg
+        //this map asks superbase to provide the urls of the specified images
         const animalsWithImages = data.map(animal => ({
             ...animal,
             primary_image: animal.primary_image
@@ -25,13 +44,37 @@ export const AnimalService = {
         return animalsWithImages
     },
 
+    // Retrieves all entries in the details view of the data base
+    // Function is Asynchronous due to processing delays from supabase and returns the promise of an animalCard list
+    /*
+    SCEMA: 
+        animal_id       int
+        name            string
+        species         string
+        breed           string
+        date_of_Birth   date on server string in react
+        sex             string
+        arrival_date    date on server string in react
+        biography       string
+        care_level      number
+        care_needs      string
+        vaccinated      bool
+        spay_neuter     bool
+        size            string
+        age             int
+        images [] (url)     string
+        dob_estimated       bool
+        adoptions_status    string
+    */
      async getAllAnimals(): Promise<Animal[]> {
         const {data, error} = await sp
         .from('animal_details_view')
         .select('*')
         
         if(error) throw error;
-
+        //the view stores only a part of the url for any given image
+        //such effectively /id/a;lkjdfaskfjfilename.jpg
+        //this map asks superbase to provide the urls of the specified images
        const animalsWithImages = data.map(animal => ({
             ...animal,
             Name: animal.name,
@@ -45,6 +88,7 @@ export const AnimalService = {
         return animalsWithImages
     },
 
+    //fetches an animal details row based on ID for the purposes of the Details page
     async getById(id: number): Promise<Animal | null> {
         const {data, error} = await sp
         .from('animal_details_view')
@@ -65,11 +109,11 @@ export const AnimalService = {
                 .getPublicUrl(image.path).data.publicUrl
             }))
         };
-        console.log('animal images: ', animalWithImages.images)
         return animalWithImages
     },
 
-   async delete(id: number): Promise<void> {
+    //deletes an entry from the database
+    async delete(id: number): Promise<void> {
     const { error } = await sp
         .from('animal')
         .delete()
@@ -78,6 +122,13 @@ export const AnimalService = {
     if (error) throw error;
     },
 
+    //builds a new animal entry
+    /*
+    Ommissions reasoning:
+        id is auto generated in supabase
+        images requires action on multiple tables so it has it's own function
+        and is handles seperately from creating an animal
+    */
     async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<Animal> {
     const {data, error } = await sp
         .from('animal')
@@ -99,11 +150,12 @@ export const AnimalService = {
         
         if (error) throw error;
 
-        const result = await this.getById(data.animal_id);
-        if (!result) throw new Error("Animal was created but could not be retrieved.");
+        const result = await this.getById(data.animal_id); //check the new addition can be queried
+        if (!result) throw new Error("New Entry Not retrievable");
         return result;
     },
 
+    //create a new animal object and add it to the databse
     async update(updatedAnimal: Animal): Promise<void> {
         const { error } = await sp
             .from('animal')
@@ -125,9 +177,10 @@ export const AnimalService = {
         if (error) throw error;
     },
 
+    //add an image to storage and builds the animal_images table entry
     async uploadImage(animalId: number,pendingImage: PendingImage,sequence: number) {
     // Generate a unique filename
-    const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`;
+    const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`; // random str appends the file name to ensure non-duplicates
 
     // Upload the actual file
     const { error: uploadError } = await sp.storage
@@ -161,6 +214,7 @@ export const AnimalService = {
     return data;
 },
 
+//removes from storage and database
 async deleteImage(img: image) {
     // Delete physical file
     const { error: storageError } = await sp.storage

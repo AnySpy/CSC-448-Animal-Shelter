@@ -1,4 +1,13 @@
 
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { type User } from '@supabase/supabase-js'
 import { useAuth } from './auth/AuthContext'

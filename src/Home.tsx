@@ -1,19 +1,33 @@
 
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
+
 import { Link } from 'react-router-dom'
 import { AnimalService } from './services/animalService'
 import { useState, useEffect } from 'react';
 import { type AnimalCard } from './types/animal';
+import {supabase} from "./lib/supabase";
 import './Home.css'
 
 
 function Home() {
 	const [animals, setAnimals] = useState<AnimalCard[]>([]);
+	const [userId, setUserId] = useState<string | null>(null);
+	
+	//on page load get all animal cards and filter only those that are available for adoption
 	useEffect(() => 
 	{
 		async function loadAnimals() {
 			try{
 				const results = await AnimalService.getAllCards();
-				setAnimals(results.filter(animalCard => animalCard.adoption_status == "available"));
+				setAnimals(results.filter(animalCard => animalCard.adoption_status == "available")); //we only want to show adoptable animals
 			} catch(error) {
 				console.error('Error loading animals: ', error)
 			}
@@ -22,33 +36,96 @@ function Home() {
 		loadAnimals();
 	}, []) //Loads all animals at
 
+	//load the user id into a variable for quick acces later on initial page load
+	useEffect(() => {
+    async function loadUser() {
+        const { data: { user }, error } = await supabase.auth.getUser();
+
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        setUserId(user?.id ?? null);
+    }
+
+    loadUser();
+}, []);
+
+	//on initial page load 
+	//if user signed in 
+	//get all entries in favorites that have their id
+	useEffect(() => {
+			async function loadFavorites() {
+				if(userId != null) //anonymous users have no favorites
+				{
+					try {
+						const results = await getFavoriteAnimalIds(userId);
+						setFavoriteIds(results);
+					}
+					catch (error) {
+						console.error(error);
+					}
+				}
+				
+			}
+
+			if (userId) {
+				loadFavorites();
+			}
+			else {
+				setFavoriteIds([]);
+			}
+			console.log(favoriteIds)
+		}, [userId]);
+
 	//search and filtering related variables
 	const [searchString, setSearchString] = useState('');
-	const [filtersOpen, setFiltersOpen] = useState(false);
+	const [filtersOpen, setFiltersOpen] = useState(false); //wheter the filter config popup should render
+	const [favoriteIds, setFavoriteIds] = useState<number[]>([]); 
 	const [filters, setFilters] = useState({
 		species: "any",
 		breed: "any",
 		gender: "any",
 		size: "any", 
 		min_age: "", 
-		max_age: ""
-	});
-	const [filteredList, setFilteredList] = useState(animals)
+		max_age: "",
+		favorites_only: false
+	}); //the config of filtering options
+	
+	const [filteredList, setFilteredList] = useState(animals) //initial == all animals, this gets modified when filters are applied
+	
+	//when animals gets loaded then load the filteredList copy
 	useEffect(() => {
 		setFilteredList(animals);
 	}, [animals]);
-	const breeds = [...new Set(animals.map(animal => animal.breed).filter(Boolean))];
+
+	const breeds = [...new Set(animals.map(animal => animal.breed).filter(Boolean))]; //stores all the breeds of currendly available animals
 	
+	//the final search result after filtering and applying the search string
 	const searchResults = filteredList.filter(animal =>
     	animal.name.toLowerCase().includes(searchString.toLowerCase())
-	);
+	); 
 
+	//loads all the ids of favorited animals to use in filtering
+	async function getFavoriteAnimalIds(userId: string): Promise<number[]> {
+		const { data, error } = await supabase
+			.from('favorites')
+			.select('animal_id')
+			.eq('account_id', userId);
+
+		if (error) throw error;
+        console.log("query", data)
+		return data.map(favorite => Number(favorite.animal_id));
+	}
+
+	//applies each filter conidition in the config to filteredList
 	function applyFilters()
 	{	
 		const min = Number(filters.min_age);
 		const max = Number(filters.max_age);
 
-		//validation
+		//validation of age values
 		if (filters.min_age !== "" && min < 0) {
 			alert("Minimum age cannot be negative.");
 			return;
@@ -64,6 +141,7 @@ function Home() {
 			return;
 		}
 
+		//for each filter type, if not default value, then apply the filter
 		const result = animals.filter(animal => {
 			if (filters.species !== "any" && animal.species !== filters.species) return false;
 			if (filters.breed !== "any" && animal.breed !== filters.breed) return false;
@@ -71,6 +149,11 @@ function Home() {
 			if (filters.size !== "any" && animal.size !== filters.size) return false;
 			if (filters.min_age !== "" && animal.age < min) return false;
 			if (filters.max_age !== "" && animal.age > max) return false;
+			
+			if (filters.favorites_only)// if the filter is applied
+				{
+					if (!favoriteIds.includes(animal.animal_id)) return false;// if the animal id is not in the list of favorited animals reject the animal
+				};
 
 			return true;
 		});
@@ -152,7 +235,24 @@ function Home() {
 					<div className="filter-popup">
 						<div className="filter-content">
 							<h3>Find your perfect match</h3>
+							
+							{/* checkbox */}
+							<div className="filter-group">
+								
+								<label className="favorites-filter">
+									<input
+										type="checkbox"
+										checked={filters.favorites_only}
+										onChange={(e) => setFilters({
+											...filters,
+											favorites_only: e.target.checked
+										})}
+									/>
+									Show Favorites Only
+								</label>
+							</div>	
 
+							{/* species drop down */}
 							<div className="filter-group">
 								<label htmlFor="species">Species</label>
 								<select
@@ -166,6 +266,7 @@ function Home() {
 								</select>
 							</div>
 
+							{/* uses the list of available breeds to offer a drop down to select desired breeds */}
 							<div className="filter-group">
 								<label htmlFor="breed">Breed</label>
 								<select
@@ -182,6 +283,7 @@ function Home() {
 								</select>
 							</div>
 
+							{/* drop down to filter by gender */}
 							<div className="filter-group">
 								<label htmlFor="gender">Gender</label>
 								<select 
@@ -195,6 +297,7 @@ function Home() {
 								</select>
 							</div>
 
+							{/* drop down to filter by size */}
 							<div className="filter-group">
 								<label htmlFor="size">Size</label>
 								<select 
@@ -209,6 +312,7 @@ function Home() {
 								</select>
 							</div>
 
+						{/* two text boxes to mark age range */}
 						<div className="filter-group">
 							<label>Age range (years)</label>
 
@@ -235,6 +339,8 @@ function Home() {
 								/>
 							</div>
 						</div>
+
+							{/* Builds buttons to: Apply, reset to default values, or  close the filtering menu*/}
 							<div className="filter-actions">
 								<button className="filter-clear" onClick={() => setFiltersOpen(false)}>Close</button>
 								<button className="filter-clear" onClick = {() =>  {setFilters({
@@ -243,7 +349,8 @@ function Home() {
 										gender: "any",
 										size: "any",
 										min_age: "",
-										max_age: ""
+										max_age: "",
+										favorites_only: false
 									});
 
 									setFilteredList(animals);
@@ -262,7 +369,7 @@ function Home() {
 					{searchResults.map((animal) => (
 						<Link className="animal-item" key={animal.name} to={`/animals/${animal.animal_id}`}>
 							<div className="animal-photo">
-								<img src={animal.primary_image ||  './src/assets/dog_placeholder.jpg'} alt={'Image of an animal'} loading="lazy" />  {/*temp alt text */}
+								<img src={animal.primary_image ||  './src/assets/dog_placeholder.jpg'} alt={'Image of an animal'} loading="lazy" />  {/*If a intended image exists use it otherwise use defualt iamage*/}
 							</div>
 							<div className="animal-details">
 								<div className="animal-title-row">

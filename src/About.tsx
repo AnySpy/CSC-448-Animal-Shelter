@@ -1,5 +1,14 @@
 
-import { useEffect, useState } from 'react'
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
+import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import CalendarView from './CalendarView'
 import { CalendarEventService, type CalendarEvent } from './services/calendarEventService'

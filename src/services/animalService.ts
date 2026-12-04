@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { type Animal, type AnimalCard, type image, type PendingImage } from "../types/animal";
 import {supabase} from "../lib/supabase";
 
@@ -19,17 +28,32 @@ function getAnimalImageUrl(path: string | null | undefined): string | null {
 }
 
 export const AnimalService = {
-    /**
-     * @summary Fetches animal card records with public primary image URLs.
-     * @returns The available animal cards.
-     */
+    // Retrieves all entries in the cards view of the data base
+    // Function is Asynchronous due to processing delays from supabase and returns the promise of an animalCard list
+    /*
+    SCEMA: 
+        animal_id       int
+        name            string
+        species         string
+        breed           string
+        sex             string
+        biography       string
+        size            string
+        age             int
+        primary_image (url)     string
+        adoptions_status        string
+    */
     async getAllCards(): Promise<AnimalCard[]> {
+        //basic select query
         const {data, error} = await sp
         .from('animal_card_view')
         .select('*')
 
         if(error) throw error;
 
+        //the view stores only a part of the url for any given image
+        //such effectively /id/a;lkjdfaskfjfilename.jpg
+        //this map asks superbase to provide the urls of the specified images
         const animalsWithImages = data.map(animal => ({
             ...animal,
             primary_image: getAnimalImageUrl(animal.primary_image)
@@ -88,7 +112,6 @@ export const AnimalService = {
                 path: getAnimalImageUrl(image.path) ?? image.path
             }))
         };
-        console.log('animal images: ', animalWithImages.images)
         return animalWithImages
     },
 
@@ -106,11 +129,13 @@ export const AnimalService = {
     if (error) throw error;
     },
 
-    /**
-     * @summary Creates a new animal record.
-     * @param newAnimal Animal data without an identifier or image collection.
-     * @returns The newly created animal record.
-     */
+    //builds a new animal entry
+    /*
+    Ommissions reasoning:
+        id is auto generated in supabase
+        images requires action on multiple tables so it has it's own function
+        and is handles seperately from creating an animal
+    */
     async add(newAnimal: Omit<Animal, 'animal_id' | 'images'>): Promise<Animal> {
     const {data, error } = await sp
         .from('animal')
@@ -132,8 +157,8 @@ export const AnimalService = {
         
         if (error) throw error;
 
-        const result = await this.getById(data.animal_id);
-        if (!result) throw new Error("Animal was created but could not be retrieved.");
+        const result = await this.getById(data.animal_id); //check the new addition can be queried
+        if (!result) throw new Error("New Entry Not retrievable");
         return result;
     },
 
@@ -172,7 +197,7 @@ export const AnimalService = {
      */
     async uploadImage(animalId: number,pendingImage: PendingImage,sequence: number) {
     // Generate a unique filename
-    const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`;
+    const fileName = `${animalId}/${crypto.randomUUID()}-${pendingImage.file.name}`; // random str appends the file name to ensure non-duplicates
 
     // Upload the actual file
     const { error: uploadError } = await sp.storage

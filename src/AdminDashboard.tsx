@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { useState, useEffect, type SubmitEvent } from 'react';
 import type { Animal, image, PendingImage } from './types/animal';
 import { AnimalService } from './services/animalService';
@@ -34,6 +43,8 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
         loadAnimals();
     }, [section])
 
+    // ? Local state so the form updates automatically when an update is sent.
+    
     // holds the animal action statuses for forms, inputs and filters
     const [isAnimalModalOpen, setIsAnimalModalOpen] = useState(false);
     const [editingAnimal, setEditingAnimal] = useState<Animal | null>(null);
@@ -206,8 +217,6 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
     }
 
     // ? Creation states for animal form inputs
-    // ! I removed "id" so it compiles. Once we get around to using the id portion, we can add it back
-    //const [, setId] = useState<number>()
     const [name, setName] = useState('');
     const [species, setSpecies] = useState('');
     const [breed, setBreed] = useState('');
@@ -244,10 +253,11 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
     };
 
     const handleAnimalOpenCreate = () => {
-        resetAnimalForm();
+        resetAnimalForm(); //clear old values
         setIsAnimalModalOpen(true);
     };
 
+    //load in data from the animal
     const handleAnimalOpenEdit = (animal: Animal) => {
         resetAnimalForm();
 
@@ -268,6 +278,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
         setIsAnimalModalOpen(true);
     };
 
+    //close the form
     const handleAnimalCloseModal = () => {
         resetAnimalForm();
         setIsAnimalModalOpen(false);
@@ -290,7 +301,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                 vaccinated,
                 spay_neuter,
                 size
-            };
+            }; //build data structure
 
             let animalId: number;
 
@@ -389,6 +400,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
             
             {section !== 'users' && <>
             { /* "Table" for managing animals */ }
+            {/* Makes the basic collapsable list header*/}
             <div className='admin-section'>
                 <div className='admin-section-header'>
                     <button
@@ -410,6 +422,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                 </div>
             </div>
             
+                {/* when uncollapsed display the list */}
                 {isAnimalsOpen && (
                     <div className="animal-table">
                         <SearchAndFilter
@@ -472,6 +485,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                     </button>
                 </div>
 
+                {/* when uncollapsed display the list */}
                 {isUsersOpen && (
                     <div className="user-table">
                         <SearchAndFilter
@@ -523,6 +537,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                         <h2>{editingAnimal ? 'Editing Animal' : 'Add New Animal'}</h2>
                         
                             <form onSubmit={handleAnimalSubmit} className='animal-form'>
+                                {/* input text box for animal name */}
                                 <label htmlFor="animal-name">Name</label>
                                 <input
                                     id="animal-name"
@@ -532,6 +547,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     onChange={e => setName(e.target.value)}
                                 />
 
+                                {/* input dropdown for species */}
                                 <label htmlFor="animal-species">Type</label>
                                 <select
                                     id="animal-species"
@@ -543,6 +559,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <option value="dog">Dog</option>
                                 </select>
 
+                                {/* input textbox for breed */}
                                 <label htmlFor="animal-breed">Breed</label>
                                 <input
                                     id="animal-breed"
@@ -552,6 +569,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     onChange={e => setBreed(e.target.value)}
                                 />
 
+                                {/* input date selector for date of birth */}
                                 <label htmlFor="animal-date-of-birth">Date of Birth</label>
                                 <input
                                     id="animal-date-of-birth"
@@ -560,6 +578,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     onChange={e => setDOB(e.target.value)}
                                 />
 
+                                {/* input dropdown for sex */}
                                 <label htmlFor="animal-sex">Gender</label>
                                 <select
                                     id="animal-sex"
@@ -571,6 +590,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <option value="female">Female</option>
                                 </select>
 
+                                {/* input textbox for biography */}
                                 <label htmlFor="animal-biography">Bio</label>
                                 <textarea
                                     id="animal-biography"
@@ -579,6 +599,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     onChange={e => setBiography(e.target.value)}
                                 />
 
+                                {/* input dropdown for care level */}
                                 <label htmlFor="animal-care-level">Care Level</label>
                                 <select
                                     id="animal-care-level"
@@ -592,6 +613,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <option value="3">3</option>
                                 </select>
 
+                                {/* input textbox for care needs */}
                                 <label htmlFor="animal-care-needs">Care Needs</label>
                                 <textarea
                                     id="animal-care-needs"
@@ -600,6 +622,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     onChange={e => setCareNeeds(e.target.value)}
                                 />
 
+                                {/* input dropdown for vaccinated */}
                                 <label htmlFor="animal-vaccinated">Vaccinated</label>
                                 <select
                                     id="animal-vaccinated"
@@ -610,6 +633,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <option value="false">No</option>
                                 </select>
 
+                                {/* input dropdown for spayed_neutered */}
                                 <label htmlFor="animal-spay-neuter">Spayed/Neutered</label>
                                 <select
                                     id="animal-spay-neuter"
@@ -620,6 +644,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <option value="false">No</option>
                                 </select>
 
+                                {/* input dropdown for size */}
                                 <label htmlFor="animal-size">Size</label>
                                 <select
                                     id="animal-size"
@@ -632,6 +657,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <option value="large">Large</option>
                                 </select>
 
+                                {/* builds buttons: submit to apply changes and cancel to close the editor */}
                                 <div className='modal-actions'>
                                     <button type='submit'>
                                         {editingAnimal ? 'Update Animal' : 'Save Animal'}
@@ -653,9 +679,10 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                         <div className="image-row" key={img.image_id}>
 
                                             <span>
-                                                {img.path.split('/').pop()}
+                                                {img.path.split('/').pop()} {/*remove the storage folder leaving only file name */}
                                             </span>
 
+                                            {/* dropdown to update if existing is a primary image **!!CURRENTLY NOT WELL ENFORCED!!**  */}
                                             <select
                                                 value={img.primary ? "yes" : "no"}
                                                 onChange={(e) => {
@@ -675,6 +702,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
 
                                             <span>{index + 1}</span>
 
+                                            {/* button to remove an existing image */}
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -687,19 +715,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                                 Delete
                                             </button>
 
-                                            <input
-                                                className="image-alt"
-                                                type="text"
-                                                placeholder="Image alt text..."
-                                                value={img.alt_text ?? ""}
-                                                onChange={(e) => {
-                                                    setImages(prev => prev.map((image, i) =>
-                                                        i === index
-                                                            ? { ...image, alt_text: e.target.value }
-                                                            : image
-                                                    ));
-                                                }}
-                                            />
+                                            
                                         </div>
                                     ))}
 
@@ -709,12 +725,14 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                             <div className="new-images-label">
                                                 New Images (Pending Upload)
                                             </div>
-
+                                            
+                                            {/* for every image pending submission */}
                                             {imgFiles.map((img, index) => (
                                                 <div className="image-entry" key={`${img.file.name}-${index}`}>
 
                                                     <span>{img.file.name}</span>
 
+                                                    {/* input box to make alt text for the image */}
                                                     <input
                                                         type="text"
                                                         placeholder="Image alt text..."
@@ -728,6 +746,8 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                                         }}
                                                     />
 
+                                                    {/* selction button to make a submitted image primary
+                                                    automatically removes primary status from existing images if necessary */}
                                                     <label>
                                                         <input
                                                             type="radio"
@@ -748,6 +768,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                                         Primary
                                                     </label>
 
+                                                    {/* delete the pending image entry */}
                                                     <button
                                                         type="button"
                                                         onClick={() => {
@@ -775,7 +796,8 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                     <label htmlFor="add-image-file" className="file-picker">
                                         Choose Files
                                     </label>
-
+                                    
+                                    {/* file selector mechanism */}
                                     <input
                                         id="add-image-file"
                                         className="hidden-file-input"
@@ -784,7 +806,7 @@ function AdminDashboard({ section = 'all' }: AdminDashboardProps) {
                                         accept="image/*"
                                         onChange={(e) => {
                                             const selectedFiles = Array.from(e.target.files ?? []);
-
+                                            // update pending images list with all selected files
                                             setImgFiles(prev => [
                                                 ...prev,
                                                 ...selectedFiles.map(file => ({

@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { useEffect, useState, type SubmitEvent } from 'react'
 import {
 	createAdoptionApplication,

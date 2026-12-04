@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { Link, useParams } from 'react-router-dom';
 import { AnimalService } from './services/animalService';
 import { useState, useEffect, type SubmitEvent } from 'react';
@@ -17,6 +26,7 @@ const emptyAdopterInfo: AdopterInfoUpdate = {
 }
 
 function AnimalDetails() {
+
     const { id } = useParams();
     const animalId = Number(id);
     const { userId } = useAuth();
@@ -30,7 +40,9 @@ function AnimalDetails() {
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [submittingApplication, setSubmittingApplication] = useState(false);
     const [applicationSubmitted, setApplicationSubmitted] = useState(false);
+    const [isFavorite, setIsFavorite] = useState(false);
 
+    //on loading the details page get the data associated with an animal based on the id pased passed in the url
     useEffect(() => {
         async function loadAnimal() {
             try {
@@ -148,6 +160,86 @@ function AnimalDetails() {
         }
     }
 
+    //Holds functions relevant to managing favorites data
+    const FavoriteService = {
+        //check if signed
+        //If animal not favorited add to favorites
+        //else remove from favories
+        async toggleFavorite(animal_id: number) {
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) return;
+
+            const { data, error } = await supabase
+                .from('favorites')
+                .select('favorite_id')
+                .eq('account_id', user.id)
+                .eq('animal_id', animal_id)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            if (data) {
+                const { error } = await supabase
+                    .from('favorites')
+                    .delete()
+                    .eq('favorite_id', data.favorite_id);
+
+                if (error) throw error;
+            }
+            else {
+                const { error } = await supabase
+                    .from('favorites')
+                    .insert({
+                        account_id: user.id,
+                        animal_id: animal_id
+                    });
+
+                if (error) throw error;
+            }
+            this.getIsFavorite(animalId)
+        },
+
+        //used to determine if animal is favorited
+        async getIsFavorite(animal_id: number): Promise<boolean> {
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) return false;
+
+            const { data, error } = await supabase
+                .from('favorites')
+                .select('favorite_id')
+                .eq('account_id', user.id)
+                .eq('animal_id', animal_id)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            return data !== null; //if data is == null then no relevant entry was found in database
+        }
+    };
+
+    //on first load of page check if favorite
+    useEffect(() => {
+        async function checkFavorite() {
+            if(animal != null)
+            {
+                try {
+                    const result = await FavoriteService.getIsFavorite(animal.animal_id); //try as animal may be null. 
+                    setIsFavorite(result);
+                }
+                catch (error) {
+                    console.error("Failed to check favorite:", error);
+                }
+            }
+            
+        }
+
+        if (userId && animal) {
+            checkFavorite();
+        }
+    }, [userId, animal]);
+
     if (!animal) {
         return (
             <section className='detail-page'>
@@ -195,6 +287,7 @@ function AnimalDetails() {
                     <Link className="detail-adopt-button" to="/login">
                         Sign in to apply
                     </Link>
+
                 )}
                 {applicationSubmitted && (
                     <p className="detail-application-success" role="status">
@@ -204,6 +297,29 @@ function AnimalDetails() {
                 {applicationError && !isApplicationOpen && (
                     <p className="detail-application-error" role="alert">{applicationError}</p>
                 )}
+                
+                {/* if user signed in render favorites button with functionality else recomend signing in */}
+                {userId ? (
+                <button
+                    className={isFavorite ? "detail-favorite-button favorited" : "detail-favorite-button"}
+                    type="button"
+                    onClick={async () => {
+                        try {
+                            await FavoriteService.toggleFavorite(animal.animal_id);
+                            setIsFavorite(prev => !prev);
+                        }
+                        catch (error) {
+                            console.error("Failed to update favorite:", error);
+                        }
+                    }}
+                >
+                    ♥
+                </button>
+            ) : (
+                <Link className="detail-favorite-button" to="/login">
+                    Sign in to favorite
+                </Link>
+            )}
 
                 <div className='detail-bio'>
                     <h2>About {animal.Name}</h2>

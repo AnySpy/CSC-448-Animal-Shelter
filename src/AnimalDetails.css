@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 .detail-page {
     background-color: var(--color-background);
     padding: 40px 24px 88px;
@@ -79,6 +88,38 @@
     border: 1px solid var(--color-accent);
     border-radius: 5px;
     background: var(--color-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.detail-favorite-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    margin-bottom: 18px;
+    padding: 9px 16px;
+    border: 1px solid #c95db1;
+    border-radius: 5px;
+    background:#ffffff;
+    color: #c95db1;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.detail-favorite-button.favorited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    margin-bottom: 18px;
+    padding: 9px 16px;
+    border: 1px solid #c95db1;
+    border-radius: 5px;
+    background:#c95db1;
     color: #fff;
     font: inherit;
     font-weight: 600;
@@ -261,6 +302,7 @@
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
+
 
 .detail-bio {
     margin-bottom: 24px;

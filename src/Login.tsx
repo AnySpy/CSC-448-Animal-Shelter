@@ -1,3 +1,12 @@
+/*
+CSC 488 final project 
+
+Gwyn Young
+Dylan Lamert
+Ethan Brown
+*/
+
+
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
@@ -16,13 +25,8 @@ function Login() {
         setSubmitting(true)
         setNotice('')
 
-        const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`
-
         const { error } = await supabase.auth.signInWithOAuth({
             provider,
-            options: {
-                redirectTo,
-            },
         })
 
         if (error) {
